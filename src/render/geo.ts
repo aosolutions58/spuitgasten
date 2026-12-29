@@ -10,6 +10,8 @@ const col = new THREE.Color(), colB = new THREE.Color(), v = new THREE.Vector3()
 
 /** Voegt gekleurde basisvormen samen tot één geometrie. */
 export class Geo {
+  /** 1 = zuinig (decor), 2 = normaal */
+  detail = 2;
   private pos: number[] = []; private nor: number[] = []; private col: number[] = []; private g: number[] = []; private idx: number[] = [];
   private org = new THREE.Matrix4(); private hasOrg = false;
   /** Zet de oorsprong voor alles wat hierna komt (voor het neerzetten van decor). */
@@ -30,20 +32,21 @@ export class Geo {
     if (geo.index) for (let i = 0; i < geo.index.count; i++) this.idx.push(base + geo.index.getX(i)); else for (let i = 0; i < P.count; i++) this.idx.push(base + i);
     return this;
   }
-  box(w: number, h: number, d: number, o: Opt, r = 0.06, seg = 2) { return this.add(new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), o); }
+  box(w: number, h: number, d: number, o: Opt, r = 0.06, seg = 2) { return this.add(new RoundedBoxGeometry(w, h, d, this.detail < 2 ? 1 : seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), o); }
   /** Lange stukken krijgen onderverdeling, anders buigen ze niet mee met de horizon. */
   cube(w: number, h: number, d: number, o: Opt) { return this.add(new THREE.BoxGeometry(w, h, d, 1, 1, Math.max(1, Math.round(d / 3))), o); }
-  ball(r: number, o: Opt, a = 12, b = 9) { return this.add(new THREE.SphereGeometry(r, a, b), o); }
+  ball(r: number, o: Opt, a = 12, b = 9) { if (this.detail < 2) { a = Math.ceil(a * 0.8); b = Math.ceil(b * 0.75); } return this.add(new THREE.SphereGeometry(r, a, b), o); }
   dome(r: number, o: Opt, f = 0.5, a = 14, b = 6) { return this.add(new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, Math.PI * f), o); }
   cyl(r1: number, r2: number, h: number, o: Opt, a = 12) { return this.add(new THREE.CylinderGeometry(r1, r2, h, a), o); }
   cone(r: number, h: number, o: Opt, a = 10) { return this.add(new THREE.ConeGeometry(r, h, a), o); }
-  caps(r: number, h: number, o: Opt, a = 8) { return this.add(new THREE.CapsuleGeometry(r, h, 3, a), o); }
-  torus(r: number, t: number, o: Opt, a = 14, b = 6, arc = Math.PI * 2) { return this.add(new THREE.TorusGeometry(r, t, b, a, arc), o); }
+  caps(r: number, h: number, o: Opt, a = 8) { return this.add(new THREE.CapsuleGeometry(r, h, this.detail < 2 ? 2 : 3, a), o); }
+  torus(r: number, t: number, o: Opt, a = 14, b = 6, arc = Math.PI * 2) { if (this.detail < 2) { a = Math.ceil(a * 0.7); b = 4; } return this.add(new THREE.TorusGeometry(r, t, b, a, arc), o); }
   tube(pts: V3[], r: number, o: Opt, seg = 14, a = 6) { return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), seg, r, a), o); }
   /** Druppelvormige vlam; de punt wiebelt in de shader. */
   flame(r: number, h: number, o: Opt, a = 10) {
+    const N = this.detail < 2 ? 5 : 9;
     const pts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 9; i++) { const t = i / 9; const w = t < 0.3 ? Math.sin(((t / 0.3) * 0.62 + 0.38) * Math.PI * 0.5) : Math.pow(1 - (t - 0.3) / 0.7, 0.85) * (1 + 0.18 * Math.sin(((t - 0.3) / 0.7) * Math.PI)); pts.push(new THREE.Vector2(Math.max(0.001, r * w), t * h)); }
+    for (let i = 0; i <= N; i++) { const t = i / N; const w = t < 0.3 ? Math.sin(((t / 0.3) * 0.62 + 0.38) * Math.PI * 0.5) : Math.pow(1 - (t - 0.3) / 0.7, 0.85) * (1 + 0.18 * Math.sin(((t - 0.3) / 0.7) * Math.PI)); pts.push(new THREE.Vector2(Math.max(0.001, r * w), t * h)); }
     return this.add(new THREE.LatheGeometry(pts, a), { glow: 0.8, part: PART.flame, pivot: o.p?.[1] ?? 0, ...o });
   }
   build() {

@@ -2,7 +2,7 @@
 import { Rng } from '../sim/rng';
 import { Geo } from './geo';
 
-export const STRIP = 96;
+export const STRIP = 96, CHUNK = 16, CHUNKS = STRIP / CHUNK;
 export interface World { sky: [number, string][]; fog: number; near: number; far: number; sun: number; sunI: number; sunPos: [number, number, number]; hemiS: number; hemiG: number; hemiI: number; rim: number; road: number; line: number; curb: number; ground: number; roller: 'roller' | 'sneeuwbal' }
 export const WORLDS: World[] = [
   { sky: [[0, '#4a3aa8'], [0.22, '#a04fb4'], [0.42, '#ff7f7a'], [0.6, '#ffc487']], fog: 0xffb48a, near: 42, far: 88, sun: 0xffe0b0, sunI: 2.5, sunPos: [-7, 13, 5], hemiS: 0xffd2d8, hemiG: 0x8a6aa8, hemiI: 1.75, rim: 0xffc09a, road: 0x635f8f, line: 0xffe9c9, curb: 0xffd3a8, ground: 0xc9908a, roller: 'roller' },
@@ -12,10 +12,12 @@ export const WORLDS: World[] = [
   { sky: [[0, '#0a0e33'], [0.32, '#2a2670'], [0.6, '#7a4aa8']], fog: 0x4a3f92, near: 38, far: 86, sun: 0xfff0f4, sunI: 2.9, sunPos: [-6, 14, 6], hemiS: 0xc4ceff, hemiG: 0x6a4f9f, hemiI: 2.0, rim: 0x7ad8ff, road: 0x454b80, line: 0x5ff0e0, curb: 0xffb02e, ground: 0x2f3566, roller: 'roller' },
 ];
 
-function roadBase(g: Geo, w: World, i: number) {
-  g.at(0, 0, 0).cube(7.7, 0.2, STRIP, { p: [0, -0.1, -STRIP / 2], c: w.road });
-  for (const s of [-1, 1]) { g.cube(0.34, 0.26, STRIP, { p: [s * 4.0, -0.02, -STRIP / 2], c: w.curb }); g.cube(0.09, 0.02, STRIP, { p: [s * 3.55, 0.005, -STRIP / 2], c: w.line, glow: 0.25 }); }
-  for (let z = 1.5; z < STRIP; z += 4) if (i !== 4) g.cube(0.14, 0.02, 1.7, { p: [0, 0.005, -z], c: w.line, glow: 0.2 });
+function roadBase(g: Geo, w: World, i: number, k: number) {
+  const mid = -(k + 0.5) * CHUNK; g.at(0, 0, 0).cube(7.7, 0.2, CHUNK, { p: [0, -0.1, mid], c: w.road });
+  for (const s of [-1, 1]) { g.cube(0.34, 0.26, CHUNK, { p: [s * 4.0, -0.02, mid], c: w.curb }); g.cube(0.09, 0.02, CHUNK, { p: [s * 3.55, 0.005, mid], c: w.line, glow: 0.25 });
+    g.cube(60, 0.2, CHUNK, { p: [s * 34.1, (i === 1 ? -0.5 : -0.14) - 0.1, mid], c: w.ground });
+    if (i === 1) g.cube(4.6, 0.6, CHUNK, { p: [s * 6.4, -0.3, mid], c: 0xb9c4d9 }); if (i === 0) g.cube(2.6, 0.24, CHUNK, { p: [s * 5.4, -0.11, mid], c: 0xf0b89a }); }
+  if (i !== 4) for (let z = 1.5; z < CHUNK; z += 4) g.cube(0.14, 0.02, 1.7, { p: [0, 0.005, -k * CHUNK - z], c: w.line, glow: 0.2 });
 }
 type P = (g: Geo, r: Rng) => void;
 const WIN = 0xffe28a;
@@ -61,19 +63,18 @@ const SETS: { near: [P, number][]; mid: P[]; far: P[]; ground: P[] }[] = [
   { near: [[lamp(0x6ff5ff), 11], [pipes, 8], [drums, 9], [fence(0x6f7cc9), 5]], mid: [plant, tank, plant], far: [stack, plant, tank], ground: [drums] },
 ];
 
+/** Bouwt een strook decor in stukken, zodat wat buiten beeld is niet getekend wordt. */
 export function buildStrip(i: number) {
-  const g = new Geo(), w = WORLDS[i], r = new Rng(900 + i), set = SETS[i];
-  roadBase(g, w, i);
-  const y = i === 1 ? -0.5 : -0.14;
+  const gs = Array.from({ length: CHUNKS }, () => { const g = new Geo(); g.detail = 1; return g; }), w = WORLDS[i], r = new Rng(900 + i), set = SETS[i];
+  gs.forEach((g, k) => roadBase(g, w, i, k));
+  const put = (p: P, x: number, y: number, z: number, ry: number, s = 1) => { const g = gs[Math.min(CHUNKS - 1, Math.floor(z / CHUNK))]; g.at(x, y, -z, ry, s); p(g, r); };
   for (const s of [-1, 1]) {
-    g.at(0, 0, 0).cube(60, 0.2, STRIP, { p: [s * 34.1, y - 0.1, -STRIP / 2], c: w.ground });
-    if (i === 1) { g.cube(4.6, 0.6, STRIP, { p: [s * 6.4, -0.3, -STRIP / 2], c: 0xb9c4d9 }); }
-    if (i === 0) g.cube(2.6, 0.24, STRIP, { p: [s * 5.4, -0.11, -STRIP / 2], c: 0xf0b89a });
-    for (const [p, every] of set.near) { const o = r.range(0, every); for (let z = o; z < STRIP - 1; z += every) { g.at(s * (4.75 + r.range(0, 0.8)), 0, -z, s > 0 ? Math.PI : 0); p(g, r); } }
+    const ry = s > 0 ? Math.PI : 0;
+    for (const [p, every] of set.near) { const o = r.range(0, every); for (let z = o; z < STRIP - 1; z += every) put(p, s * (4.75 + r.range(0, 0.8)), 0, z, ry); }
     const mx = i === 1 ? 7.6 : i === 3 ? 7.2 : 8.8;
-    for (let z = 2; z < STRIP - 2; z += i === 3 ? 3.1 : i === 1 ? 6.6 : 5.2) { const p = r.pick(set.mid), wet = p === boat; g.at(s * (wet ? 11 : mx + r.range(0, 0.9)), wet ? -0.4 : 0, -z, s > 0 ? Math.PI : 0); p(g, r); }
-    for (let z = 3; z < STRIP - 3; z += i === 3 ? 3.4 : 7.4) { g.at(s * r.range(14.5, 18), i === 1 ? -0.4 : 0, -z, s > 0 ? Math.PI : 0, r.range(1.1, 1.5)); r.pick(set.far)(g, r); }
-    if (set.ground.length) for (let k = 0; k < 16; k++) { g.at(s * r.range(i === 1 ? 10 : 6.6, 13), 0, -r.range(1, STRIP - 2)); r.pick(set.ground)(g, r); }
+    for (let z = 2; z < STRIP - 2; z += i === 3 ? 3.1 : i === 1 ? 6.6 : 5.2) { const p = r.pick(set.mid), wet = p === boat; put(p, s * (wet ? 11 : mx + r.range(0, 0.9)), wet ? -0.4 : 0, z, ry); }
+    for (let z = 3; z < STRIP - 3; z += i === 3 ? 3.4 : 7.4) { const x = s * r.range(14.5, 18), k = r.range(1.1, 1.5); put(r.pick(set.far), x, i === 1 ? -0.4 : 0, z, ry, k); }
+    if (set.ground.length) for (let k = 0; k < 16; k++) { const x = s * r.range(i === 1 ? 10 : 6.6, 13), z = r.range(1, STRIP - 2); put(r.pick(set.ground), x, 0, z, 0); }
   }
-  return g.build();
+  return gs.map((g) => g.build());
 }

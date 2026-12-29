@@ -3,7 +3,7 @@ import { Geo, PART } from './geo';
 
 const R = Math.PI;
 export function firefighter() {
-  const g = new Geo(); const coat = 0x2c3f8f, coat2 = 0x3a52b4, refl = 0xe9ff5c, red = 0xf02f2f, yel = 0xffc524, dark = 0x1c2140, skin = 0xffc79a;
+  const g = new Geo(); g.detail = 1; const coat = 0x2c3f8f, coat2 = 0x3a52b4, refl = 0xe9ff5c, red = 0xf02f2f, yel = 0xffc524, dark = 0x1c2140, skin = 0xffc79a;
   for (const [s, part] of [[-1, PART.legL], [1, PART.legR]] as const) {
     g.caps(0.105, 0.2, { p: [s * 0.13, 0.27, 0], c: coat, part, pivot: 0.42 });
     g.cyl(0.118, 0.118, 0.05, { p: [s * 0.13, 0.24, 0], c: refl, glow: 0.55, part, pivot: 0.42 }, 8);
@@ -55,9 +55,9 @@ function flameBody(g: Geo, r: number, h: number, pal: Pal, n: number, y = 0) {
   g.flame(r * 0.86, h, { p: [0, y + r * 0.22, -r * 0.2], c: pal[1], c2: pal[2] }, 12);
   for (let i = 0; i < n; i++) { const a = (i / n) * R * 2 + 0.6, k = i % 2 ? 0.72 : 0.92; g.flame(r * 0.42, h * 0.72 * k, { p: [Math.cos(a) * r * 0.62, y + r * 0.25, Math.sin(a) * r * 0.5 - r * 0.12], r: [Math.sin(a) * 0.32, 0, -Math.cos(a) * 0.42], c: pal[1], c2: pal[2] }, 7); }
 }
-export function vlam() { const g = new Geo(); flameBody(g, 0.42, 1.12, FIRE, 5); face(g, 0.46, 0.34, 1.05); for (const s of [-1, 1]) g.ball(0.1, { p: [s * 0.2, 0.05, 0.12], s: [1, 0.7, 1.4], c: 0xff6a18, glow: 0.6 }, 7, 5); return g.build(); }
+export function vlam() { const g = new Geo(); g.detail = 1; flameBody(g, 0.42, 1.12, FIRE, 5); face(g, 0.46, 0.34, 1.05); for (const s of [-1, 1]) g.ball(0.1, { p: [s * 0.2, 0.05, 0.12], s: [1, 0.7, 1.4], c: 0xff6a18, glow: 0.6 }, 7, 5); return g.build(); }
 export function vonk() {
-  const g = new Geo(); g.ball(0.25, { p: [0, 0.42, 0], c: 0xffb21a, c2: 0xfff27a, glow: 0.9 }, 10, 8);
+  const g = new Geo(); g.detail = 1; g.ball(0.25, { p: [0, 0.42, 0], c: 0xffb21a, c2: 0xfff27a, glow: 0.9 }, 10, 8);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * R * 2; g.cone(0.1, 0.32, { p: [Math.cos(a) * 0.3, 0.42 + Math.sin(a) * 0.3, -0.04], r: [0, 0, a - R / 2], c: 0xff9a1a, c2: 0xffef6a, glow: 0.95 }, 5); }
   face(g, 0.47, 0.2, 0.72, { mad: 0.55 }); return g.build();
 }
@@ -193,3 +193,5 @@ export function miniBaas(world: number) {
 export function finish() { const g = new Geo(); for (const s of [-1, 1]) { g.cyl(0.24, 0.28, 4.2, { p: [s * 3.75, 2.1, 0], c: 0xe2303a, c2: 0xff5a4e }, 12); g.ball(0.4, { p: [s * 3.75, 4.35, 0], c: 0xffd23a, glow: 0.3 }, 12, 9); for (const y of [0.7, 1.7, 2.7]) g.cyl(0.29, 0.29, 0.34, { p: [s * 3.75, y, 0], c: 0xffffff }, 12); } g.box(7.3, 1.05, 0.3, { p: [0, 3.75, 0], c: 0xe2303a }, 0.14); for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) g.cube(0.42, 0.34, 0.34, { p: [-3.15 + i * 0.42, 3.58 + j * 0.34, 0.02], c: (i + j) % 2 ? 0xffffff : 0x232a52 }); return g.build(); }
 /** Witte poortlijst; krijgt zijn kleur via het materiaal. */
 export function gateFrame() { const g = new Geo(); for (const s of [-1, 1]) { g.cyl(0.11, 0.13, 2.6, { p: [s * 1.52, 1.3, 0], c: 0xffffff }, 10); g.ball(0.17, { p: [s * 1.52, 2.62, 0], c: 0xffffff }, 10, 8); g.cyl(0.2, 0.24, 0.16, { p: [s * 1.52, 0.08, 0], c: 0xdddddd }, 10); } g.caps(0.12, 2.9, { p: [0, 2.5, 0], r: [0, 0, R / 2], c: 0xffffff }, 9); return g.build(); }
+/** Eenvoudige vorm die alleen de schaduw van een ploeglid werpt. */
+export function crewShadow() { return new Geo().caps(0.25, 0.45, { p: [0, 0.48, 0.03], c: 0 }, 7).ball(0.27, { p: [0, 1.05, 0], c: 0 }, 7, 5).cyl(0.06, 0.06, 0.4, { p: [0, 0.6, -0.42], r: [R / 2, 0, 0], c: 0 }, 5).build(); }

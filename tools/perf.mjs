@@ -1,0 +1,6 @@
+// Meet tekenopdrachten, driehoeken en rekentijd per beeld
+import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+await p.goto('http://localhost:4173/spuitgasten/?test&q=3'); await p.waitForFunction(() => window.__game); await p.waitForTimeout(500);
+console.log(await p.evaluate(() => { const g = window.__game, v = g.view, o = []; g.freeze = true; const tri = (f) => f.geo.index.count / 3; o.push('ploeglid ' + tri(v.crew) + ' ' + Object.entries(v.mobFx).map(([k, f]) => k + ' ' + tri(f)).join(' '));
+  for (const l of [10, 15, 25, 33, 50]) { g.play(l); const s = g.sim; const R = v.renderer.render; v.renderer.render = () => {}; for (let k = 0; k < 840; k++) { g.advance(1 / 60); s.count = Math.max(s.count, 300); } v.renderer.render = R; g.advance(1 / 60); const i = v.renderer.info.render, c = i.calls, t3 = i.triangles; v.renderer.render = () => {}; let t = performance.now(); for (let k = 0; k < 300; k++) { s.count = 300; g.advance(1 / 60); } t = (performance.now() - t) / 300; v.renderer.render = R; o.push(`level ${l}: ${c} opdrachten, ${t3} driehoeken, ${t.toFixed(2)} ms rekenen`); } return o.join('\n'); })); await b.close();

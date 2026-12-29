@@ -9,7 +9,7 @@ import { fmt, Labels } from './labels';
 import * as M from './models';
 import { Particles } from './particles';
 import { Decals, Water } from './water';
-import { buildStrip, STRIP, WORLDS } from './worlds';
+import { buildStrip, CHUNK, CHUNKS, STRIP, WORLDS } from './worlds';
 
 const FIRE = [0xffd83a, 0xff8a1c, 0xff4a1e], CONF = [0xff4a5e, 0xffd23a, 0x35d06a, 0x2fb8ff, 0xb06aff, 0xffffff], WATER = [0x35d0ff, 0x8cecff, 0xdffaff], WOOD = [0xc98544, 0xa9672f, 0xe0aa72];
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
@@ -26,9 +26,9 @@ export class View {
   renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(56, 0.5, 0.5, 150);
   particles: Particles; reduced = false; mode: Mode = 'home';
   private sun = new THREE.DirectionalLight(); private hemi = new THREE.HemisphereLight();
-  private world = -1; private strips: THREE.Mesh[] = []; private stripGeo: (THREE.BufferGeometry | null)[] = [null, null, null, null, null];
+  private world = -1; private strips: THREE.Mesh[] = []; private stripGeo: (THREE.BufferGeometry[] | null)[] = [null, null, null, null, null];
   private toyMat = toy({ fx: false, rim: 0.12 }); private fxMat = toy({ fx: true, rim: 0.4 });
-  private crew: Fx; private mobFx: Record<MobKind, Fx>; private boss: Fx | null = null; private bossKey = ''; private bossFx = new Map<string, Fx>();
+  private crew: Fx; private crewSh: Fx; private mobFx: Record<MobKind, Fx>; private boss: Fx | null = null; private bossKey = ''; private bossFx = new Map<string, Fx>();
   private hyd: Fx; private dro: Fx; private balls: Fx; private rollers: Fx; private snowRollers: Fx;
   private labels!: Labels; private over!: Labels; private water = new Water(28); private decals = new Decals(190); private marks = new Decals(12, true);
   private gates: GateView[] = []; private finish: THREE.Mesh;
@@ -45,7 +45,7 @@ export class View {
     const sc = this.scene; sc.add(this.sun, this.sun.target, this.hemi, this.cam);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); const c = this.sun.shadow.camera; c.left = -7.5; c.right = 7.5; c.top = 17; c.bottom = -8; c.near = 1; c.far = 50; this.sun.shadow.bias = -0.0012; this.sun.shadow.normalBias = 0.03; this.sun.shadow.intensity = 0.55;
     const add = (f: Fx) => { sc.add(f.mesh); return f; };
-    this.crew = add(new Fx(M.firefighter(), this.fxMat, 90));
+    this.crew = add(new Fx(M.firefighter(), this.fxMat, 90, false)); this.crewSh = add(new Fx(M.crewShadow(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 62));
     this.mobFx = { vlam: add(new Fx(M.vlam(), this.fxMat, 70)), vonk: add(new Fx(M.vonk(), this.fxMat, 40)), groot: add(new Fx(M.groot(), this.fxMat, 12)), olie: add(new Fx(M.olie(), this.fxMat, 20)), vogel: add(new Fx(M.vogel(), this.fxMat, 20)), lasser: add(new Fx(M.lasser(), this.fxMat, 10)), sneeuwbal: add(new Fx(M.sneeuwbal(), this.fxMat, 10)), vat: add(new Fx(M.vat(), this.fxMat, 14)) };
     this.hyd = add(new Fx(M.hydrant(), this.fxMat, 4)); this.dro = add(new Fx(M.drone(), this.fxMat, 4)); this.balls = add(new Fx(M.fireball(), this.fxMat, 12, false)); this.rollers = add(new Fx(M.roller(), this.fxMat, 8)); this.snowRollers = this.mobFx.sneeuwbal;
     this.particles = new Particles(M.coin(), this.toyMat); sc.add(this.particles.group, this.water.mesh, this.decals.mesh, this.marks.mesh);
@@ -80,7 +80,7 @@ export class View {
     this.sun.color.set(W.sun); this.sun.intensity = W.sunI; this.hemi.color.set(W.hemiS); this.hemi.groundColor.set(W.hemiG); this.hemi.intensity = W.hemiI; U.rim.value.set(W.rim);
     for (const s of this.strips) this.scene.remove(s);
     const geo = this.stripGeo[i] ?? (this.stripGeo[i] = buildStrip(i));
-    this.strips = [0, 1, 2].map(() => { const s = new THREE.Mesh(geo, this.toyMat); s.receiveShadow = true; this.scene.add(s); return s; });
+    this.strips = Array.from({ length: CHUNKS * 3 }, (_, n) => { const s = new THREE.Mesh(geo[n % CHUNKS], this.toyMat); s.receiveShadow = true; this.scene.add(s); return s; });
   }
 
   /** Klaarzetten voor een nieuw potje of het startscherm. */
@@ -99,7 +99,7 @@ export class View {
     this.boss = this.bossFx.get(k)!;
   }
 
-  resize(w: number, h: number) { this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h, false); this.cam.aspect = w / h; const half = 0.262; this.cam.fov = THREE.MathUtils.clamp((Math.atan(half / this.cam.aspect) * 360) / Math.PI, 46, 68); this.cam.updateProjectionMatrix(); }
+  resize(w: number, h: number) { this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h, false); this.cam.aspect = w / h; const half = 0.262; this.cam.fov = THREE.MathUtils.clamp((Math.atan(half / this.cam.aspect) * 360) / Math.PI, 52, 68); this.cam.updateProjectionMatrix(); }
   setQuality(l: number) {
     this.quality = l; const d = window.devicePixelRatio || 1; this.pr = [Math.min(d, 0.85), Math.min(d, 1.1), Math.min(d, 1.5), Math.min(d, 2)][l];
     this.sun.castShadow = l >= 1; const ms = l >= 3 ? 1024 : 768; if (this.sun.shadow.mapSize.x !== ms) { this.sun.shadow.mapSize.set(ms, ms); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
@@ -182,19 +182,20 @@ export class View {
   private drawCrew(sim: Sim, dt: number, x: number, z: number) {
     const n = Math.min(this.maxVis, visible(sim.count)); const moving = sim.phase === 'run' || (sim.phase === 'won' && sim.level.end.t === 'wave' && this.cheer < 0.6);
     const sp = moving ? 1 : Math.min(1, Math.abs(sim.vx) * 0.25); this.run += dt * (6 + 8 * sp); this.lean = lerp(this.lean, THREE.MathUtils.clamp(sim.vx * 0.045, -0.42, 0.42), 1 - Math.exp(-dt * 14));
-    const ch = this.cheer > 0.25; if (this.cheer > 0) this.cheer += dt; this.crew.begin();
+    const ch = this.cheer > 0.25; if (this.cheer > 0) this.cheer += dt; this.crew.begin(); this.crewSh.begin();
     const turn = ch ? Math.min(1, (this.cheer - 0.25) * 3) * Math.PI : 0;
     for (let i = 0; i < n; i++) {
       const o = this.members[i], sl = slot(i); const back = (1.5 - sl.z) * 0.33; const k = 1 - Math.exp(-dt * Math.max(12, 48 - back * 26)); o.x += (x + sl.x - o.x) * k;
       o.vs += (1 - o.s) * 210 * dt; o.vs *= Math.exp(-dt * 13); o.s += o.vs * dt; const s = Math.max(0.01, o.s);
       const ph = this.run + o.ph, hop = ch ? Math.abs(Math.sin(this.cheer * 7 + o.ph)) * 0.42 : Math.abs(Math.sin(ph)) * 0.075 * sp, idle = Math.sin(this.t * 3 + o.ph) * 0.012;
       const zz = -(z + sl.z); this.crew.push(mat(o.x, hop, zz, moving ? -0.09 : 0, -this.lean * 0.9 + turn, -this.lean, s, s * (1 + idle), s), ph, 0, ch ? 0.35 : 0.15 + 0.8 * sp);
+      this.crewSh.push(m4);
       this.decals.push(0, o.x, zz + 0.05, 0.85 * s, 0.75 * s, 0x15183a, 0, 0.42);
     }
     for (let i = n; i < this.members.length; i++) { const o = this.members[i]; o.s = 0; o.vs = 0; o.x = x + slot(i).x; }
     this.falls = this.falls.filter((f) => f.t < 0.85);
     for (const f of this.falls) { f.t += dt; f.vy -= 17 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.r += f.vr * dt; if (f.y < 0.1 && f.vy < 0) { f.y = 0.1; f.vy *= -0.35; f.vr *= 0.5; } const s = f.t > 0.5 ? Math.max(0.01, (0.85 - f.t) / 0.35) : 1; this.crew.push(mat(f.x, f.y, f.z, f.r, f.r * 0.4, f.r * 0.7, s), 0, Math.max(0, 0.5 - f.t * 2), 0.8); }
-    this.crew.end();
+    this.crew.end(); this.crewSh.end();
     if (this.mode === 'play' && sim.count > 0 && !ch) { this.countPop = Math.max(0, this.countPop - dt * 3.2); const s = 1 + Math.sin(this.countPop * Math.PI) * 0.4; this.over.text(fmt(sim.count), x, 2.05, -z, 0.92 * s, 0xffffff, 1, 0); }
   }
 
@@ -263,7 +264,8 @@ export class View {
 
   render(sim: Sim, al: number, dt: number, real: number) {
     this.t += dt; U.time.value = this.t % 1000; const x = lerp(sim.px, sim.x, al), z = lerp(sim.pz, sim.z, al);
-    const base = Math.floor(Math.max(0, z - 12) / STRIP); this.strips.forEach((s, i) => (s.position.z = -(base + i - (base === 0 && i === 2 ? 3 : 0)) * STRIP));
+    // strook i ligt op (basis + i); de derde strook ligt aan het begin achter de start
+    const base = Math.floor(Math.max(0, z - 12) / STRIP), far = WORLDS[this.world].far; this.strips.forEach((s, n) => { const i = Math.floor(n / CHUNKS), o = (base + i - (base === 0 && i === 2 ? 3 : 0)) * STRIP, c = o + (n % CHUNKS) * CHUNK; s.position.z = -o; s.visible = c < z + far - 8 && c + CHUNK > z - 12; });
     this.labels.begin(); this.over.begin(); this.decals.begin();
     this.drawGates(sim, dt); this.drawMobs(sim, dt, al); this.drawBoss(sim, dt); this.drawZones(sim); for (const k in this.mobFx) this.mobFx[k as MobKind].end();
     this.drawCrew(sim, dt, x, z); this.drawWater(sim, dt, x, z);
@@ -278,7 +280,7 @@ export class View {
   private camera(sim: Sim, x: number, z: number, dt: number) {
     this.camX = lerp(this.camX, x * 0.32, 1 - Math.exp(-dt * 7)); const boss = sim.boss ? 1 : 0; this.camBlend = lerp(this.camBlend, boss, 1 - Math.exp(-dt * 2.4));
     let px: number, py: number, pz: number, lx: number, ly: number, lz: number, k = 1 - Math.exp(-dt * 16); const b = this.camBlend; const tall = Math.min(1.1, Math.max(0.94, 0.47 / this.cam.aspect));
-    if (this.mode === 'home') { const a = Math.sin(this.t * 0.25) * 0.16; px = 2.5 + a * 5; py = 4.1; pz = -z + 9.5; lx = -0.1; ly = this.cam.aspect < 0.7 ? 0.25 : 1; lz = -z - 5; }
+    if (this.mode === 'home') { const a = Math.sin(this.t * 0.25) * 0.16; px = 2.5 + a * 5; py = 4.1; pz = -z + 9.5; lx = -0.1; ly = this.cam.aspect < 0.7 ? 0.25 : -1.5; lz = -z - 5; }
     else if (this.cheer > 0.5 && sim.level.end.t === 'wave') { px = this.camX; py = 6; pz = -z + 7.5; lx = this.camX; ly = 0.4; lz = -z - 2; k = 1 - Math.exp(-dt * 3); }
     else { px = this.camX; py = lerp(9.6, 9.2, b) * tall; pz = -z + lerp(9.3, 9.9, b) * tall; lx = this.camX * 0.85; ly = lerp(0, 1.4, b); lz = -z - lerp(6.6, 7.4, b); }
     if (this.snap) { k = 1; this.snap = false; }

@@ -23,7 +23,7 @@ function tune(i: number) {
   end = lo;
   const wins = run(make(end), 'goed').filter((r) => r.won).map((r) => r.crew).sort((a, b) => a - b);
   const q = (f: number) => wins[Math.floor(wins.length * f)] ?? 1;
-  best = make(end, [Math.max(2, Math.round(q(0.5) * 0.6)), Math.max(3, Math.round(q(0.5) * 1.1))]);
+  best = make(end, [Math.max(2, Math.round(q(0.5) * 0.55)), Math.max(3, Math.round(q(0.4) * 0.95))]);
   gs = rate(best, 'goed'); sl = rate(best, 'slordig');
   const t = run(best, 'goed', 12); const avg = (f: (r: (typeof t)[0]) => number) => t.reduce((a, r) => a + f(r), 0) / t.length;
   const line = `${String(id).padStart(2)} ${best.end.t.padEnd(5)} mob ${mob.toFixed(2)} eind ${end.toFixed(2)} goed ${(gs * 100).toFixed(0)}% slordig ${(sl * 100).toFixed(0)}% ploeg ${q(0.5)} tijd ${avg((r) => r.time).toFixed(0)}s baas ${avg((r) => r.boss).toFixed(0)}s hp ${best.end.hp}`;
