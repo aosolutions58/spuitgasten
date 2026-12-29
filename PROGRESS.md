@@ -49,3 +49,8 @@
 - Brandende stad, de ploeg, het logo Hydro Squad en klein onderin het logo van aosolutions. Staat rechtstreeks in `index.html`, dus direct zichtbaar; alleen transform en opacity bewegen. Speelt minstens 2 seconden terwijl het spel laadt; daarna blust een watergolf alles (`src/main.ts`).
 - De ploeg is een plaatje van de echte 3D-modellen: `node tools/ploegplaatje.mjs`.
 - Met `?test` wordt het overgeslagen. Beeldjes maken: `node tools/laadscherm.mjs`.
+
+## Tweede link
+
+- De repo `aosolutions58/hydrosquad` bouwt deze code met `BASE=/hydrosquad/` en zet hem op https://aosolutions58.github.io/hydrosquad/. Dat gebeurt elke dag vanzelf; na een nieuwe versie direct via `gh workflow run pages.yml -R aosolutions58/hydrosquad`.
+- Beide links delen dezelfde opslag in de browser, dus ook de voortgang. De offline-cache is per link apart (`vite.config.ts`).

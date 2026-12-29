@@ -2,7 +2,7 @@
 
 Een mobiel browserspel: vorm een brandweerploeg, kies de beste poorten en blus vijftig levels vol vuurmonsters, met vijf werelden en vijf grote eindbazen. Daarna gaat het eindeloos door.
 
-**[Speel het spel](https://aosolutions58.github.io/spuitgasten/)** (het fijnst op je telefoon; je kunt het ook installeren en offline spelen)
+**[Speel het spel](https://aosolutions58.github.io/hydrosquad/)** of via de [oude link](https://aosolutions58.github.io/spuitgasten/) (het fijnst op je telefoon; je kunt het ook installeren en offline spelen)
 
 <p><img src="docs/start.png" width="240" alt="Startscherm"> <img src="docs/gevecht.png" width="240" alt="Gevecht"> <img src="docs/baas.png" width="240" alt="Eindbaas"></p>
 
