@@ -7,8 +7,9 @@
  * Monsters: v = vlam, s = vonk, g = groot, o = oliemonster, f = vuurvogel, h = lasvlam, b = sneeuwbal, x = explosief vat
  *          getal = aantal, daarna opstelling: /i rij /v punt /l links /r rechts /b blok /z zigzag /c kring
  * Bonus:   H = brandkraan, D = blusdrone (met /l /r /m)
+ * Extra's (vaste volgorde per level, zie extras() in levels.ts): W = wegversperring, S = schuivende kar, P = bewoners redden, C = munten
  * +        zet dingen op dezelfde plek
- * Einde:   na de streep: 'golf', 'mini' of 'baas' en de aanvallen (B bal, V salvo, L baan, H halve weg, M hulpjes)
+ * Einde:   na de streep: 'golf', 'mini' of 'baas' en de aanvallen (B bal, V salvo, L baan, H halve weg, M hulpjes, S vuurgolf)
  */
 export const BLUEPRINTS: string[] = [
   // Wereld 1: stad bij zonsondergang
@@ -32,7 +33,7 @@ export const BLUEPRINTS: string[] = [
   'a s8/z L o4/i n~ g1+x1 m v10/b t o3/v | golf',
   'r v6/v+x1 K o3/v a~ H/m g3/i m s10/z n~ | mini LB',
   'n o3/i p v8/l+v8/r t~ g2+x1 k o4/b N s8/b a | mini VL',
-  'm g1+v5/i a~ o4/v k x2+v8/c q H/m g2+o3/i m~ v10/b n | baas B L V L M',
+  'm g1+v5/i a~ o4/v k x2+v8/c q H/m g2+o3/i m~ v10/b n | baas B S V L M',
   // Wereld 3: besneeuwd dorp
   'a b1/l v6/r m b1/r v6/l a g1 n b2/z v8/b | golf',
   'm! v6/v a b2/z k s8/z n g2 a! v8/i | mini B',
@@ -54,7 +55,7 @@ export const BLUEPRINTS: string[] = [
   'n! o4/i m~ f4+s6/z k x1+g2 a D/r v12/b t f5 | golf',
   'q g2+f2 a! v10/v K~ f5 m s12/z n o4/b+f2 | mini HV',
   'N f4+v6/i p! x3+v10/c m~ g3/i k f6 a! H/m o5/v r | mini HVL',
-  'm f4 n~ g2+v6/i k! D/m f5+o2/i a x2+v10/c t~ g3/v q f6 | baas H V B M H',
+  'm f4 n~ g2+v6/i k! D/m f5+o2/i a x2+v10/c t~ g3/v q f6 | baas H V S M H',
   // Wereld 5: industrie bij nacht
   'a h1 m v8/b a h1+v4/i n g2 r h2 | golf',
   'a~ h1+x1 k! v10/v m h2 p f4 a! g2+o2/i | mini BL',
@@ -65,5 +66,5 @@ export const BLUEPRINTS: string[] = [
   't~ h1+s8/z a! x3+v10/c L g3/v m~ h3 q f6 a | golf',
   'K! h2 n~ o5/b m g2+f3 a! D/m h3+v6/i N~ s14/z r | mini HVB',
   'q b3/z h2 k~ x2+g2+v6/i m! f6 a~ h3 t! H/m g3/v+o2/i | mini VLHB',
-  'm~ h2+v6/i k! g2+o3/i a~ x3+v12/c D/m h3 t! f6+s6/z q H/l g4/z m~ | baas V L H B M V',
+  'm~ h2+v6/i k! g2+o3/i a~ x3+v12/c D/m h3 t! f6+s6/z q H/l g4/z m~ | baas V S H B M L',
 ];

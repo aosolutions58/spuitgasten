@@ -4,6 +4,9 @@ import { Rng } from './rng';
 import type { Boss, Gate, GateDef, Item, LevelDef, Mob, MobKind, RunStats, SimEvent, Zone } from './types';
 
 const GA = 2.399963;
+/** Dingen die je niet kunt blussen, alleen ontwijken. */
+export const solid = (k: MobKind) => k === 'sneeuwbal' || k === 'blok' || k === 'schuif';
+export const slideX = (t: number, phase: number) => Math.sin(t * CFG.mobs.schuif.pace + phase) * CFG.mobs.schuif.reach;
 const SLOTS: { x: number; z: number }[] = [];
 for (let i = 0; i < 64; i++) {
   const r = CFG.crew.slot * Math.sqrt(i) * 1.12;
@@ -33,6 +36,7 @@ export class Sim {
   streams: Stream[] = [];
   nStreams = 0;
   hydrant = 0; drone = 0; droneX = 0; droneZ = 0; droneTarget: { x: number; z: number } | null = null;
+  coins = 0; // onderweg gepakt
   events: SimEvent[] = [];
   private queue: LevelDef['events'];
   private qi = 0;
@@ -95,7 +99,7 @@ export class Sim {
       const q = this.queue[this.qi++];
       if (q.t === 'gates') this.gates.push({ id: this.nid++, z: q.z, l: clone(q.l), r: clone(q.r), move: q.move ?? 0, swap: q.swap ?? 0, div: 0, acc: [0, 0], hit: [0, 0], done: false, flip: false, near: false });
       else if (q.t === 'mob') this.addMob(q.k, q.x, q.z, q.hp, q.dmg);
-      else this.items.push({ id: this.nid++, k: q.k, x: q.x, z: q.z, done: false });
+      else this.items.push({ id: this.nid++, k: q.k, v: q.v ?? 0, x: q.x, z: q.z, done: false });
     }
     // alleen opruimen als er iets weg moet: scheelt geheugenrommel en dus haperingen
     if (this.gates.some((g) => g.z <= this.z - 9)) this.gates = this.gates.filter((g) => g.z > this.z - 9);
@@ -105,6 +109,7 @@ export class Sim {
 
   private addMob(k: MobKind, x: number, z: number, hp: number, dmg: number) {
     const m: Mob = { id: this.nid++, k, x, z, px: x, pz: z, hp, max: hp, dmg, r: CFG.mobs[k].r, hit: 0, phase: this.rng.range(0, 6.28), awake: false, t: 0, dead: false, hold: 0, born: this.time };
+    if (k === 'schuif') m.x = m.px = slideX(0, m.phase);
     this.mobs.push(m);
     return m;
   }
@@ -156,6 +161,12 @@ export class Sim {
     return n;
   }
 
+  /** Doorgaan na verlies: een halve ploeg terug en de weg vlak voor je vrij. */
+  revive(share: number) {
+    this.count = Math.max(5, Math.round(this.peak * share)); this.zones = []; for (const m of this.mobs) if (m.z < this.z + 14) m.dead = true;
+    if (this.boss) { this.phase = 'boss'; this.boss.t = Math.min(this.boss.t, CFG.boss.enrageAfter - 6); this.boss.next = this.boss.t + 2; } else this.phase = 'run';
+    this.vx = 0; this.targetX = this.x;
+  }
   private gameOver() { if (this.phase === 'lost') return; this.count = 0; this.phase = 'lost'; this.events.push({ e: 'lose' }); }
   private win() { this.phase = 'won'; this.zones = []; this.events.push({ e: 'win' }); }
 
@@ -172,10 +183,11 @@ export class Sim {
       if (m.dead) continue;
       m.hit = Math.max(0, m.hit - dt * 7);
       const d = m.z - this.z;
-      if (!m.awake) { if (d < CFG.mobs.wake) m.awake = true; else continue; }
+      if (!m.awake) { if (d < CFG.mobs.wake || m.k === 'schuif') m.awake = true; else continue; }
       m.t += dt;
       const c = CFG.mobs[m.k];
-      if (m.k === 'vat') { /* staat stil */ }
+      if (m.k === 'vat' || m.k === 'blok') { /* staat stil */ }
+      else if (m.k === 'schuif') m.x = slideX(m.t, m.phase);
       else if (m.k === 'sneeuwbal') m.z -= CFG.mobs.sneeuwbal.speed * dt;
       else if (m.k === 'vogel') { m.z -= CFG.mobs.vogel.speed * dt; m.x = Math.sin(m.t * 2.1 + m.phase) * 2.5; }
       else if (m.k === 'lasser') {
@@ -202,10 +214,10 @@ export class Sim {
       const dz = m.z - this.z;
       if (dz < R + m.r && dz > -R - m.r) {
         const dx = m.x - this.x;
-        if (m.k === 'sneeuwbal') {
+        if (solid(m.k)) {
           if (m.hold === 0) {
             const f = this.frac((x, z) => Math.abs(x - m.x) < m.r && Math.abs(z - m.z) < m.r * 1.6);
-            if (f > 0 && dz < R * 0.6) { m.hold = 1; const n = this.lose(Math.max(1, this.count * f * CFG.mobs.sneeuwbal.hit), m.x, m.z, (x) => Math.abs(x - m.x) < m.r); this.events.push({ e: 'contact', x: m.x, z: m.z, k: m.k, n }); }
+            if (f > 0 && dz < R * 0.6) { m.hold = 1; const n = this.lose(Math.max(1, this.count * f * (c as { hit: number }).hit), m.x, m.z, (x) => Math.abs(x - m.x) < m.r); this.events.push({ e: 'contact', x: m.x, z: m.z, k: m.k, n }); }
           }
         } else if (Math.abs(dx) < R * 0.9 + m.r * 0.7 && Math.hypot(dx, dz) < R * 0.95 + m.r * 0.8) {
           m.dead = true;
@@ -222,7 +234,7 @@ export class Sim {
     const b = CFG.mobs.vat.blast;
     this.events.push({ e: 'blast', x: m.x, z: m.z, r: b });
     if (touched) this.lose(Math.max(1, this.count * CFG.mobs.vat.selfHit), m.x, m.z);
-    for (const o of [...this.mobs]) if (!o.dead && o !== m && o.k !== 'sneeuwbal' && Math.hypot(o.x - m.x, o.z - m.z) < b + o.r) {
+    for (const o of [...this.mobs]) if (!o.dead && o !== m && !solid(o.k) && Math.hypot(o.x - m.x, o.z - m.z) < b + o.r) {
       if (o.k === 'vat') { o.dead = true; this.explode(o, false); } else this.damageMob(o, m.dmg);
     }
   }
@@ -243,7 +255,7 @@ export class Sim {
   private target(x: number, z0: number) {
     let best = CFG.water.range; const res = this.hitRes; res.d = best; res.m = res.g = res.side = res.boss = undefined;
     for (const m of this.mobs) {
-      if (m.dead || m.k === 'sneeuwbal') continue;
+      if (m.dead || solid(m.k)) continue;
       const d = m.z - z0 - m.r * 0.6;
       if (d > -0.4 && d < best && Math.abs(m.x - x) < m.r + CFG.water.aim) { best = Math.max(0.4, d); res.d = best; res.m = m; }
     }
@@ -254,7 +266,8 @@ export class Sim {
     }
     if (this.boss && !this.boss.dead) {
       const d = this.boss.z - 1.4 - z0;
-      if (d < best) { best = d; res.d = d; res.m = undefined; res.g = undefined; res.boss = true; }
+      // een baas die heen en weer beweegt moet je volgen
+      if (d < best && Math.abs(x - this.boss.x) < (this.level.end.t === 'boss' ? 9 : CFG.boss.width)) { best = d; res.d = d; res.m = undefined; res.g = undefined; res.boss = true; }
     }
     return res;
   }
@@ -284,11 +297,11 @@ export class Sim {
     }
     if (this.drone > 0) {
       let bm: Mob | null = null, bd = CFG.water.range + 3;
-      for (const m of this.mobs) { const d = m.z - this.z; if (!m.dead && m.k !== 'sneeuwbal' && d > 1 && d < bd) { bd = d; bm = m; } }
+      for (const m of this.mobs) { const d = m.z - this.z; if (!m.dead && !solid(m.k) && d > 1 && d < bd) { bd = d; bm = m; } }
       this.droneX += ((bm ? bm.x * 0.6 : this.x) - this.droneX) * dt * 3; this.droneZ = this.z + 1.5;
       const dd = this.dps * CFG.items.droneShare * dt;
       if (bm) { this.droneTarget = bm; this.damageMob(bm, dd); }
-      else if (this.boss && !this.boss.dead) { this.droneTarget = { x: 0, z: this.boss.z - 1.4 }; this.hitBoss(dd, 0); }
+      else if (this.boss && !this.boss.dead) { this.droneTarget = { x: this.boss.x, z: this.boss.z - 1.4 }; this.hitBoss(dd, this.boss.x); }
       else this.droneTarget = null;
     } else this.droneTarget = null;
   }
@@ -314,10 +327,12 @@ export class Sim {
   private doItems() {
     const R = crewRadius(this.count);
     for (const it of this.items) {
-      if (it.done || Math.abs(it.z - this.z) > 0.8 || Math.abs(it.x - this.x) > R + 0.75) continue;
+      if (it.done || Math.abs(it.z - this.z) > 0.8 || Math.abs(it.x - this.x) > (it.k === 'bewoner' ? R * 0.7 + 0.5 : it.k === 'munt' ? R * 0.8 + 0.35 : R + 0.75)) continue;
       it.done = true;
-      if (it.k === 'kraan') this.hydrant = CFG.items.hydrantTime; else { this.drone = CFG.items.droneTime; this.droneX = this.x; }
-      this.events.push({ e: 'item', k: it.k, x: it.x, z: it.z });
+      if (it.k === 'munt') this.coins++;
+      else if (it.k === 'bewoner') { this.count = Math.min(CFG.crew.maxCount, this.count + it.v); this.peak = Math.max(this.peak, this.count); }
+      else if (it.k === 'kraan') this.hydrant = CFG.items.hydrantTime; else { this.drone = CFG.items.droneTime; this.droneX = this.x; }
+      this.events.push({ e: 'item', k: it.k, v: it.v, x: it.x, z: it.z });
     }
   }
 
@@ -355,14 +370,16 @@ export class Sim {
     const was = b.t; b.t += dt; b.hit = Math.max(0, b.hit - dt * 7);
     if (was < B.enrageAfter && b.t >= B.enrageAfter) this.events.push({ e: 'enrage' });
     const H = B.heat; if (b.t > H.after && Math.floor(b.t / H.every) !== Math.floor(was / H.every)) { this.lose(Math.max(1, this.count * H.share), this.x, this.z); if (this.count <= 0) return; }
+    if (this.level.end.sway) b.x = Math.sin(Math.max(0, b.t - B.intro) * 0.95) * this.level.end.sway;
     if (b.t < b.next || !this.level.end.atk.length) return;
     const atk = this.level.end.atk[b.atkI++ % this.level.end.atk.length];
     b.next = b.t + b.interval;
     b.interval = Math.max(B.intervalMin, b.interval * B.ramp);
     const sz = b.z - 1; const r = this.rng;
-    if (atk === 'ball') this.addZone('ball', clamp(this.x + r.range(-0.4, 0.4), -2.9, 2.9), this.z + r.range(-0.3, 0.3), B.ballR, B.warn, r.range(-1, 1), sz, B.ballHit);
-    else if (atk === 'volley') { const c = clamp(this.x, -1.4, 1.4); for (const o of r.chance(0.5) ? [-1.9, 0.2] : [-0.2, 1.9]) this.addZone('ball', clamp(c + o, -3, 3), this.z + r.range(-0.6, 0.6), B.ballR * 0.92, B.warn + Math.abs(o) * 0.08, o, sz, B.ballHit); }
-    else if (atk === 'lane') this.addZone('lane', clamp(this.x + r.range(-0.3, 0.3), -2.4, 2.4), this.z, B.laneW, B.warn * 1.1, 0, sz, B.laneHit);
+    if (atk === 'ball') this.addZone('ball', clamp(this.x + r.range(-0.4, 0.4), -2.9, 2.9), this.z + r.range(-0.3, 0.3), B.ballR, B.warn, b.x + r.range(-1, 1), sz, B.ballHit);
+    else if (atk === 'volley') { const c = clamp(this.x, -1.4, 1.4); for (const o of r.chance(0.5) ? [-1.9, 0.2] : [-0.2, 1.9]) this.addZone('ball', clamp(c + o, -3, 3), this.z + r.range(-0.6, 0.6), B.ballR * 0.92, B.warn + Math.abs(o) * 0.08, b.x + o, sz, B.ballHit); }
+    else if (atk === 'sweep') { const s = this.x > 0 ? -1 : 1; for (let i = 0; i < 4; i++) this.addZone('ball', s * (-2.7 + i * 1.8), this.z, B.ballR * 0.85, B.warn + i * 0.3, b.x, sz, B.sweepHit); }
+    else if (atk === 'lane') this.addZone('lane', clamp(this.x + r.range(-0.3, 0.3), -2.4, 2.4), this.z, B.laneW, B.warn * 1.1, b.x, sz, B.laneHit);
     else if (atk === 'half') this.addZone('half', this.x < 0 ? -1.65 : 1.65, this.z, 1.65, B.warn * 1.35, 0, sz, B.halfHit);
     else { const n = 3; for (let i = 0; i < n; i++) { const m = this.addMob('vlam', (i - 1) * 1.7, b.z - 2.2, this.level.end.mhp, 0); m.dmg = Math.max(1, Math.round(this.count * 0.07)); m.awake = true; } }
   }

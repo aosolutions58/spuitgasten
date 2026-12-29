@@ -8,9 +8,9 @@ import type { AttackKind, GateDef, LevelDef, LevelEvent, MobKind } from './types
 
 const MOB: Record<string, MobKind> = { v: 'vlam', s: 'vonk', g: 'groot', o: 'olie', f: 'vogel', h: 'lasser', b: 'sneeuwbal', x: 'vat' };
 /** hp en schade per monster, als deel van de verwachte slagkracht (per seconde) en ploeg op dat punt */
-const HP: Record<MobKind, number> = { vlam: 0.12, vonk: 0.06, groot: 0.85, olie: 0.26, vogel: 0.24, lasser: 0.6, sneeuwbal: 0, vat: 0.14 };
-const DMG: Record<MobKind, number> = { vlam: 0.07, vonk: 0.06, groot: 0.34, olie: 0.15, vogel: 0.12, lasser: 0.22, sneeuwbal: 0, vat: 0 };
-const ATK: Record<string, AttackKind> = { B: 'ball', V: 'volley', L: 'lane', H: 'half', M: 'minions' };
+const HP: Record<MobKind, number> = { vlam: 0.12, vonk: 0.06, groot: 0.85, olie: 0.26, vogel: 0.24, lasser: 0.6, sneeuwbal: 0, vat: 0.14, blok: 0, schuif: 0 };
+const DMG: Record<MobKind, number> = { vlam: 0.07, vonk: 0.06, groot: 0.34, olie: 0.15, vogel: 0.12, lasser: 0.22, sneeuwbal: 0, vat: 0, blok: 0, schuif: 0 };
+const ATK: Record<string, AttackKind> = { B: 'ball', V: 'volley', L: 'lane', H: 'half', M: 'minions', S: 'sweep' };
 
 /** Golvende moeilijkheid: na een zwaar level volgt een makkelijker level. */
 export function difficulty(n: number) {
@@ -43,6 +43,8 @@ const endT0 = (tail: string) => tail.split(/\s+/)[0];
 /** Hoeveel ruimte een onderdeel krijgt: zware groepen iets meer, bonussen weinig. */
 const weight = (t: string) => {
   if (/^[HD]\//.test(t)) return 0.4;
+  if (/^[PC]\//.test(t)) return 0.45;
+  if (/^[WS]\//.test(t)) return t[2] === 'z' ? 0.95 : 0.7;
   if (/^[a-zA-Z][~!]?$/.test(t)) return t[0] === 'e' || t[0] === 'u' ? 0.85 : 1;
   const heavy = [...t.matchAll(/([goh])(\d+)/g)].reduce((a, m) => a + +m[2] * (m[1] === 'g' ? 0.3 : m[1] === 'h' ? 0.25 : 0.08), 0);
   return Math.min(1.7, 0.95 + heavy);
@@ -51,7 +53,10 @@ const weight = (t: string) => {
 function fill(src: string[], id: number, end: string): string[] {
   const r = new Rng(id * 53 + 11), body = src.join(' '), out = src.map((t) => [t]);
   const kinds = ['v3/i', 'v4/v', 'v4/b']; if (/\bs|\+s/.test(body)) kinds.push('s4/i', 's5/z'); if (/o\d/.test(body)) kinds.push('o2/i'); if (/f\d/.test(body)) kinds.push('f1');
-  const spots = src.map((t, i) => (/^[a-zA-Z][~!]?$|^[HD]\//.test(t) ? -1 : i)).filter((i) => i >= 0);
+  const spots = src.map((t, i) => (/^[a-zA-Z][~!]?$|^[A-Z]\//.test(t) ? -1 : i)).filter((i) => i >= 0);
+  // elk level krijgt zijn eigen extra's: bewoners redden, wegversperringen, schuivende karren, muntsporen
+  extras(id).forEach((x, k, a) => out[spots[Math.min(spots.length - 1, Math.floor(((k + 0.55) / a.length) * spots.length))]].push(x));
+  src = out.flat();
   const goal = (runTime(id, end) * CFG.crew.speed - 48) / CFG.pace.gap; let sum = src.reduce((a, t) => a + weight(t), 0);
   for (let k = 0; sum + 0.9 < goal && k < 12; k++) {
     // steeds om en om verdelen over het level
@@ -60,6 +65,30 @@ function fill(src: string[], id: number, end: string): string[] {
   }
   return out.flat();
 }
+
+/** Welke extra's in welk level. Nieuwe dingen komen één voor één; daarna wisselt het per level. */
+function extras(id: number): string[] {
+  const s = id % 2 ? 'l' : 'r', o = id % 2 ? 'r' : 'l';
+  if (id === 1) return ['C/z'];
+  if (id < 4) return ['P/' + s, 'C/z', 'P/' + o];
+  if (id === 4) return ['W/' + s, 'C/' + o, 'W/' + o];
+  if (id < 7) return id === 5 ? ['P/' + s, 'C/z'] : ['C/' + s, 'W/z', 'P/' + o];
+  if (id === 7) return ['S/m', 'C/z', 'S/m'];
+  switch (id % 7) {
+    case 0: return ['S/m', 'C/z', 'S/m', 'P/' + s];
+    case 1: return ['P/' + s, 'P/' + o, 'C/z', 'P/' + s];
+    case 2: return ['W/z', 'C/' + s, 'W/' + o];
+    case 3: return ['C/z', 'S/m', 'P/' + o];
+    case 4: return ['W/' + s, 'P/' + o, 'W/z', 'C/m'];
+    case 5: return ['C/z', 'C/' + s, 'P/' + o, 'C/z'];
+    default: return ['S/m', 'W/' + s, 'C/' + o];
+  }
+}
+const MINIS = BLUEPRINTS.map((b) => /\| mini/.test(b));
+/** Kleine bazen wisselen elkaar af, dus nooit twee keer achter elkaar dezelfde. */
+export const miniKind = (id: number) => 1 + (id > 50 ? id : MINIS.slice(0, id - 1).filter(Boolean).length) % 6;
+const SWAY = [0, 0, 1.1, 1.5, 0.7, 0, 1.9];
+const SIGN: AttackKind[][] = [[], [], ['sweep'], ['lane'], ['volley'], ['sweep'], ['sweep']];
 
 export interface Tuning { end: number; mob: number; stars: [number, number]; salt?: number }
 
@@ -80,7 +109,13 @@ export function buildLevel(id: number, blueprint: string, world: number, tune: T
   let z = 34, lastSide = rng.chance(0.5) ? 1 : 0;
   tokens.forEach((tok, i) => {
     const at = Math.round(z * 10) / 10;
-    if (/^[HD]\//.test(tok)) {
+    if (/^[WSPC]\//.test(tok)) {
+      const side = tok[2] === 'l' ? -1 : tok[2] === 'r' ? 1 : 0;
+      if (tok[0] === 'W') for (const [j, q] of (side ? [side] : [lastSide ? 1 : -1, lastSide ? -1 : 1]).entries()) events.push({ t: 'mob', z: at + j * 13, x: q * 2.0, k: 'blok', hp: 1, dmg: 0 });
+      else if (tok[0] === 'S') events.push({ t: 'mob', z: at + 1, x: 0, k: 'schuif', hp: 1, dmg: 0 });
+      else if (tok[0] === 'P') { const v = Math.max(1, round(c * 0.06)); for (let j = 0; j < 3; j++) events.push({ t: 'item', z: at + j * 2.2, x: side * (2.5 - (j % 2) * 0.5), k: 'bewoner', v }); c += v * 1.5; }
+      else for (let j = 0; j < 8; j++) events.push({ t: 'item', z: Math.round((at + j * 1.6) * 10) / 10, x: Math.round((side ? side * 2.1 : tok[2] === 'z' ? Math.sin(j * 0.8) * 2 : 0) * 100) / 100, k: 'munt', v: 1 });
+    } else if (/^[HD]\//.test(tok)) {
       events.push({ t: 'item', z: at, x: tok[2] === 'l' ? -1.9 : tok[2] === 'r' ? 1.9 : rng.pick([-0.8, 0.8]), k: tok[0] === 'H' ? 'kraan' : 'drone' });
     } else if (/^[a-zA-Z][~!]?$/.test(tok)) {
       const G = CFG.water.gateGain * Math.sqrt(c) * Math.sqrt(pw) * rt * 1.45; // wat je er ongeveer bij kunt spuiten
@@ -139,16 +174,25 @@ export function buildLevel(id: number, blueprint: string, world: number, tune: T
     z += weights[i] * unit;
   });
   if (endT === 'golf') {
-    const n = 8 + Math.floor(id / 8), dps = c * pw * rt * tune.end;
-    formation('b', n, rng).forEach(([x, fz]) => events.push({ t: 'mob', z: length - 22 + fz, x: x + rng.range(-0.2, 0.2), k: 'vlam', hp: Math.max(1, Math.round(dps * 0.11 * difficulty(id))), dmg: Math.max(1, Math.round(c * 0.07)) }));
-    events.push({ t: 'mob', z: length - 12, x: 0, k: 'groot', hp: Math.max(5, Math.round(dps * 0.8 * difficulty(id))), dmg: Math.max(1, Math.round(c * 0.4)) });
+    // het slot is steeds anders: blok, rijen, zwerm, flanken of iets van de wereld zelf
+    const n = 8 + Math.floor(id / 8), dps = c * pw * rt * tune.end, D = difficulty(id), at = length - 22;
+    const put = (k: MobKind, x: number, dz: number, h: number, d: number) => events.push({ t: 'mob', z: Math.round((at + dz) * 10) / 10, x: Math.round(Math.max(-2.7, Math.min(2.7, x)) * 100) / 100, k, hp: Math.max(1, Math.round(dps * h * D)), dmg: Math.max(1, Math.round(c * d)) });
+    const form = id < 3 ? 0 : id % 5;
+    if (form === 1) { for (let q = 0; q < 3; q++) formation('i', Math.round(n / 3) + 1, rng).forEach(([x]) => put('vlam', x, q * 4, 0.11, 0.07)); for (const q of [-1, 1]) put('groot', q * 1.5, 13, 0.45, 0.24); }
+    else if (form === 2) { for (let q = 0; q < n + 3; q++) put('vonk', rng.range(-2.5, 2.5), q * 0.9, 0.085, 0.055); put('groot', 0, 13, 0.85, 0.4); }
+    else if (form === 3) { for (let q = 0; q < n; q++) put('vlam', (q % 2 ? 1 : -1) * rng.range(1.5, 2.5), Math.floor(q / 2) * 1.9, 0.12, 0.07); put('groot', rng.pick([-1.2, 1.2]), 8, 0.5, 0.25); put('groot', 0, 14, 0.6, 0.3); }
+    else if (form === 4 && world !== 1) {
+      const k: MobKind = world === 2 ? 'olie' : world === 4 ? 'vogel' : 'vlam', m = Math.max(4, Math.round(n * (k === 'vlam' ? 1 : 0.55)));
+      if (world === 3) put('sneeuwbal', rng.pick([-1.7, 1.7]), 2, 0, 0); if (world === 5) for (const q of [-1.8, 1.8]) put('schuif', q, 1, 0, 0);
+      for (let q = 0; q < m; q++) put(k, ((q % 3) - 1) * 1.7, 2 + q * 1.5, k === 'vlam' ? 0.12 : 0.2, k === 'vlam' ? 0.07 : 0.12); put('groot', 0, 14, 0.75, 0.36);
+    } else { formation('b', n, rng).forEach(([x, fz]) => put('vlam', x + rng.range(-0.2, 0.2), fz, 0.11, 0.07)); put('groot', 0, 10, 0.8, 0.4); }
   }
   const secs = endT === 'baas' ? 11 : 7;
-  const atk = atkS.join('').split('').map((a) => ATK[a]);
+  const mini = endT === 'mini' ? miniKind(id) : 0, atk = [...atkS.join('').split('').map((a) => ATK[a]), ...SIGN[mini]];
   const interval = Math.max(1.45, CFG.boss.interval - id * 0.016 + (endT === 'mini' ? 0.25 : 0));
   return {
     id, world, length, events: events.sort((a, b) => a.z - b.z),
-    end: { t: endT === 'golf' ? 'wave' : endT === 'baas' ? 'boss' : 'mini', hp: endT === 'golf' ? 0 : Math.max(20, round(c * pw * rt * secs * tune.end)), atk, interval: Math.round(interval * 100) / 100, mhp: Math.max(1, Math.round(c * pw * rt * 0.12)) },
+    end: { t: endT === 'golf' ? 'wave' : endT === 'baas' ? 'boss' : 'mini', hp: endT === 'golf' ? 0 : Math.max(20, round(c * pw * rt * secs * tune.end)), atk, interval: Math.round(interval * 100) / 100, ...(mini ? { kind: mini, sway: SWAY[mini] } : {}), mhp: Math.max(1, Math.round(c * pw * rt * 0.12)) },
     stars: id > 50 ? [Math.round(c * 0.5), Math.round(c * 1.0)] : tune.stars,
   };
 }
@@ -177,7 +221,7 @@ function endlessTry(id: number, salt: number): LevelDef {
     if (i === 2 && r.chance(0.6)) parts.push(r.pick(['H/l', 'H/r', 'D/m', 'H/m']));
     parts.push(m);
   }
-  const end = id % 10 === 0 ? 'baas ' + r.pick(['V L H B M', 'H B L V M', 'L V B H M']) : r.chance(0.6) ? 'mini ' + r.pick(['VB', 'LB', 'HV', 'VLH']) : 'golf';
+  const end = id % 10 === 0 ? 'baas ' + r.pick(['V S H B M', 'H B L S M', 'L V B H S']) : r.chance(0.6) ? 'mini ' + r.pick(['VB', 'LB', 'HV', 'VLH']) : 'golf';
   return buildLevel(id, parts.join(' ') + ' | ' + end, 1 + (Math.floor((id - 1) / 10) % 5), { ...endlessTune(end), salt });
 }
 function endlessTune(end: string): Tuning { return end[0] === 'b' ? { end: 0.62, mob: 0.55, stars: [60, 160] } : end[0] === 'm' ? { end: 0.85, mob: 0.62, stars: [60, 160] } : { end: 0.8, mob: 0.62, stars: [60, 160] }; }

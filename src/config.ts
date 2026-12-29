@@ -30,10 +30,16 @@ export const CFG = {
     vogel: { r: 0.6, speed: 3.6, chase: 0 },
     lasser: { r: 0.6, speed: 0, chase: 0.5, hover: 11, stay: 8, every: 1.9 },
     sneeuwbal: { r: 1.05, speed: 3.2, hit: 0.55 },
+    blok: { r: 1.05, hit: 0.5 },
+    schuif: { r: 0.95, hit: 0.5, reach: 2.1, pace: 1.35 },
     vat: { r: 0.5, blast: 3.4, selfHit: 0.22 },
   },
   items: { hydrantTime: 6, hydrantMul: 2.2, droneTime: 11, droneShare: 0.4 },
+  /** Levens: zelfde regels als Festival Jam. Prijs per hartje loopt mee met het level. */
+  hearts: { max: 5, minutes: 20, price: 60, perLevel: 3, free: 30 },
+  again: { price: 100, perLevel: 5, share: 0.5 }, // één keer per poging doorgaan na verlies
   boss: {
+    width: 1.9, sweepHit: 0.3,
     distance: 12.5,
     intro: 1.4,
     interval: 2.5, // tijd tussen aanvallen bij de start
@@ -53,9 +59,9 @@ export const CFG = {
     power: { base: 25, grow: 1.27, max: 40, per: 0.08 },
     rate: { base: 25, grow: 1.27, max: 40, per: 0.06 },
   },
-  coins: { base: 42, perLevel: 7, boss: 1.6, star: 0.15, lose: 0.35, replay: 0.4 },
+  coins: { base: 42, perLevel: 7, boss: 1.6, star: 0.15, lose: 0.35, pick: 1, replay: 0.4 },
   /** Na een paar verliespartijen op hetzelfde level krijgt de speler ongemerkt wat hulp. */
-  mercy: { after: 2, per: 0.1, max: 0.5 },
+  mercy: { after: 1, per: 0.12, max: 0.6 },
   feel: { hitstopBig: 0.08, intro: 0.95, fadeOut: 0.14, fadeIn: 0.24, slowmo: 0.28, slowmoTime: 1.5 },
   quality: { slowMs: 20, window: 2 },
 };
