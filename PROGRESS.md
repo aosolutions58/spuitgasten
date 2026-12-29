@@ -8,7 +8,7 @@
 - [x] Schermafbeeldingen nagekeken op 390x844 en 360x740, plus tablet en liggend
 - [x] Botcampagne: geen level loopt vast of is onmogelijk
 - [x] GitHub Pages staat aan (bron: GitHub Actions)
-- [ ] Online versie testen: `URL=https://aosolutions58.github.io/spuitgasten/ npm run smoke`
+- [x] Online versie getest: `URL=https://aosolutions58.github.io/spuitgasten/ npm run smoke`
 
 ## Ideeën
 - Testen op echte telefoons (beeldsnelheid, trillen, geluid)
