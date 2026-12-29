@@ -43,3 +43,8 @@
 - Nederlands, Engels en Turks (`src/i18n`). De taal volgt het toestel; onbekende talen krijgen Engels. Uitproberen kan met `?taal=tr`.
 - Lettertype en letterkaart uitgebreid met Turkse letters. `node tools/talen.mjs` controleert in elke taal of alle tekst past.
 - Nog te doen: de Turkse teksten laten nalezen door iemand die goed Turks spreekt.
+
+## Laadscherm met aosolutions-logo
+
+- Staat rechtstreeks in `index.html`, dus direct zichtbaar. Alleen transform en opacity bewegen. Het logo speelt 2 seconden terwijl het spel laadt; daarna spoelt een watergolf het weg (`src/main.ts`).
+- Met `?test` wordt het overgeslagen. Beeldjes maken: `node tools/laadscherm.mjs`.
