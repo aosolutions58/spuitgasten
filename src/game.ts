@@ -81,7 +81,9 @@ export class Game {
     const raw = (now - this.last) / 1000; this.last = now; if (raw > 0 && raw < 0.5) this.watch(raw * 1000);
     // Beeldtijden trillen een beetje; reken met het gemiddelde en werk het verschil ongemerkt weg.
     let real = Math.min(0.1, Math.max(0, raw)); if (raw > 0.002 && raw < 0.05) { this.avg += (raw - this.avg) * 0.08; if (Math.abs(raw - this.avg) < this.avg * 0.45) { this.debt += raw - this.avg; const fix = this.debt * 0.08; this.debt -= fix; real = this.avg + fix; } }
-    this.advance(real); 
+    // het wachten op het resultaat volgt de echte klok, ook als beelden traag zijn
+    if (this.endT > 0 && this.state === 'lost' && raw > real) this.endT = Math.max(0.001, this.endT - Math.min(1, raw - real));
+    this.advance(real);
   }
   /** Eén beeldje vooruit; ook gebruikt door de schermtests. */
   advance(real: number) {
