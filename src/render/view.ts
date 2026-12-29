@@ -30,7 +30,7 @@ export class View {
   private toyMat = toy({ fx: false, rim: 0.12 }); private fxMat = toy({ fx: true, rim: 0.4 });
   private crew: Fx; private mobFx: Record<MobKind, Fx>; private boss: Fx | null = null; private bossKey = ''; private bossFx = new Map<string, Fx>();
   private hyd: Fx; private dro: Fx; private balls: Fx; private rollers: Fx; private snowRollers: Fx;
-  private labels!: Labels; private over!: Labels; private water = new Water(28); private decals = new Decals(190);
+  private labels!: Labels; private over!: Labels; private water = new Water(28); private decals = new Decals(190); private marks = new Decals(12, true);
   private gates: GateView[] = []; private finish: THREE.Mesh;
   private members: Member[] = []; private pops: Pop[] = []; private falls: Fall[] = [];
   private mobScale = new Map<number, number>();
@@ -48,7 +48,7 @@ export class View {
     this.crew = add(new Fx(M.firefighter(), this.fxMat, 90));
     this.mobFx = { vlam: add(new Fx(M.vlam(), this.fxMat, 70)), vonk: add(new Fx(M.vonk(), this.fxMat, 40)), groot: add(new Fx(M.groot(), this.fxMat, 12)), olie: add(new Fx(M.olie(), this.fxMat, 20)), vogel: add(new Fx(M.vogel(), this.fxMat, 20)), lasser: add(new Fx(M.lasser(), this.fxMat, 10)), sneeuwbal: add(new Fx(M.sneeuwbal(), this.fxMat, 10)), vat: add(new Fx(M.vat(), this.fxMat, 14)) };
     this.hyd = add(new Fx(M.hydrant(), this.fxMat, 4)); this.dro = add(new Fx(M.drone(), this.fxMat, 4)); this.balls = add(new Fx(M.fireball(), this.fxMat, 12, false)); this.rollers = add(new Fx(M.roller(), this.fxMat, 8)); this.snowRollers = this.mobFx.sneeuwbal;
-    this.particles = new Particles(M.coin(), this.toyMat); sc.add(this.particles.group, this.water.mesh, this.decals.mesh);
+    this.particles = new Particles(M.coin(), this.toyMat); sc.add(this.particles.group, this.water.mesh, this.decals.mesh, this.marks.mesh);
     this.finish = new THREE.Mesh(M.finish(), this.toyMat); this.finish.castShadow = true; sc.add(this.finish);
     for (let i = 0; i < CFG.crew.maxVisible; i++) this.members.push({ x: 0, s: 0, vs: 0, ph: Math.random() * 6.28 });
     this.buildGates();
@@ -107,7 +107,7 @@ export class View {
     this.resize(window.innerWidth, window.innerHeight);
   }
   addShake(a: number) { if (!this.reduced) this.shake = Math.min(1, this.shake + a); }
-  pop(s: string, x: number, y: number, z: number, c = 0xffffff, size = 0.8, T = 0.95) { if (this.pops.length > 14) this.pops.shift(); this.pops.push({ s, x, y, z, t: 0, T, size, c }); }
+  pop(s: string, x: number, y: number, z: number, c = 0xffffff, size = 0.8, T = 0.95) { if (this.pops.length > 14) this.pops.shift(); const l = this.pops[this.pops.length - 1]; if (l && l.t < 0.45 && size > 0.8 && l.size > 0.8 && Math.abs(l.x - x) < 1.5 && l.y + 1.2 > y) y = l.y + 1.1; this.pops.push({ s, x, y, z, t: 0, T, size, c }); }
 
   handle(ev: SimEvent, sim: Sim) {
     const E = this.particles;
@@ -132,7 +132,7 @@ export class View {
       case 'contact': if (ev.k === 'sneeuwbal') E.emit('puff', 10, ev.x, 0.7, -ev.z, { v: 3, up: 3, s: 0.3, T: 0.7, g: 5 }); else { E.emit('spark', 10, ev.x, 0.6, -ev.z, { c: FIRE, v: 4, up: 4, s: 0.11, T: 0.5 }); E.emit('puff', 4, ev.x, 0.6, -ev.z, { c: 0xffd9b8, v: 1.5, up: 2, s: 0.3, T: 0.6, g: -1 }); } this.addShake(ev.k === 'groot' || ev.k === 'sneeuwbal' ? 0.5 : 0.18); break;
       case 'lost': {
         for (const i of ev.slots) { if (this.falls.length > 26) break; const o = this.members[i]; this.falls.push({ x: o.x, y: 0.1, z: -(sim.z + slot(i).z), vx: (Math.random() - 0.5) * 6 + Math.sign(o.x - ev.x) * 1.5, vy: 4.5 + Math.random() * 3.5, vz: 3 + Math.random() * 4, t: 0, r: 0, vr: (Math.random() - 0.5) * 16 }); if (i < visible(sim.count)) { o.s = 0; o.vs = 0; } }
-        if (ev.n > 0 && this.mode === 'play') this.pop('-' + fmt(ev.n), sim.x + (Math.random() - 0.5), 2.1, -sim.z, 0xff8080, 0.95); this.countPop = Math.max(this.countPop, 0.5); break;
+        if (ev.n > 0 && this.mode === 'play') { const l = this.lossPop; if (l && l.t < 0.45 && this.pops.includes(l)) { this.lossN += ev.n; l.s = '-' + fmt(this.lossN); l.t = Math.min(l.t, 0.12); } else { this.lossN = ev.n; this.pop('-' + fmt(ev.n), sim.x + 1.1, 2.5, -sim.z - 0.6, 0xff8080, 0.95); this.lossPop = this.pops[this.pops.length - 1]; } } this.countPop = Math.max(this.countPop, 0.5); break;
       }
       case 'blast': E.emit('puff', 16, ev.x, 0.8, -ev.z, { c: [0xffffff, 0xffd9a0, 0xffb060], v: 5, up: 3.5, s: 0.6, T: 0.8, g: -1, drag: 3, spread: 0.8 }); E.emit('spark', 24, ev.x, 0.8, -ev.z, { c: FIRE, v: 8, up: 7, s: 0.14, T: 0.7, g: 10 }); E.emit('bit', 9, ev.x, 0.8, -ev.z, { c: [0xc81f2a, 0xff6a5a], v: 6, up: 7, s: 0.3, T: 1, g: 14, floor: true }); this.addShake(0.6); break;
       case 'item': E.emit('spark', 18, ev.x, 1, -ev.z, { c: [0xffe26a, 0xffffff, 0x6ae0ff], v: 4, up: 5, s: 0.1, T: 0.7, g: 6 }); this.pop(t(ev.k === 'kraan' ? 'item.hydrant' : 'item.drone'), sim.x, 2.9, -ev.z - 1, 0xffe25a, 0.85, 1.3); break;
@@ -150,6 +150,7 @@ export class View {
       case 'lose': this.addShake(0.8); break;
     }
   }
+  private lossPop: Pop | null = null; private lossN = 0;
   private confetti(sim: Sim, n: number) { for (const s of [-1, 1]) this.particles.emit('bit', n / 2, s * 3.2, 1, -sim.z - 4, { c: CONF, v: 3.4, up: 11, s: 0.19, T: 2.6, g: 7, drag: 0.9, vx: -s * 2.5, spread: 0.6 }); }
   private gateColor(g: GateDef): number { return g.k === 'add' ? (g.v >= 0 ? 0x1fcf5a : 0xff2f55) : g.k === 'mul' ? 0x3a7bff : g.k === 'lock' ? 0x8a5a3a : 0xffae12; }
   private gateText(g: GateDef): [string, string] { return g.k === 'add' ? [(g.v >= 0 ? '+' : '-') + fmt(Math.abs(g.v)), ''] : g.k === 'mul' ? ['×' + g.v, ''] : g.k === 'rate' ? ['+' + Math.round(g.v * 100) + '%', t('gate.rate')] : g.k === 'power' ? ['+' + Math.round(g.v * 100) + '%', t('gate.power')] : [fmt(g.v), '']; }
@@ -184,7 +185,7 @@ export class View {
     const ch = this.cheer > 0.25; if (this.cheer > 0) this.cheer += dt; this.crew.begin();
     const turn = ch ? Math.min(1, (this.cheer - 0.25) * 3) * Math.PI : 0;
     for (let i = 0; i < n; i++) {
-      const o = this.members[i], sl = slot(i); const back = (1.5 - sl.z) * 0.33; const k = 1 - Math.exp(-dt * Math.max(9, 30 - back * 16)); o.x += (x + sl.x - o.x) * k;
+      const o = this.members[i], sl = slot(i); const back = (1.5 - sl.z) * 0.33; const k = 1 - Math.exp(-dt * Math.max(12, 48 - back * 26)); o.x += (x + sl.x - o.x) * k;
       o.vs += (1 - o.s) * 210 * dt; o.vs *= Math.exp(-dt * 13); o.s += o.vs * dt; const s = Math.max(0.01, o.s);
       const ph = this.run + o.ph, hop = ch ? Math.abs(Math.sin(this.cheer * 7 + o.ph)) * 0.42 : Math.abs(Math.sin(ph)) * 0.075 * sp, idle = Math.sin(this.t * 3 + o.ph) * 0.012;
       const zz = -(z + sl.z); this.crew.push(mat(o.x, hop, zz, moving ? -0.09 : 0, -this.lean * 0.9 + turn, -this.lean, s, s * (1 + idle), s), ph, 0, ch ? 0.35 : 0.15 + 0.8 * sp);
@@ -240,20 +241,20 @@ export class View {
       const w = Math.sin(this.bossWind * Math.PI), roar = this.bossIn > 0 && this.bossIn < 1 ? Math.sin(this.bossIn * Math.PI) : 0; let s = 1 + roar * 0.16, y = 0, x = 0, rz = Math.sin(this.t * 1.7) * 0.03; const rage = sim.boss && sim.boss.t > CFG.boss.enrageAfter ? 0.35 : 0;
       let sy = 1 + Math.sin(this.t * 3.4) * 0.022 - hit * 0.022 + w * 0.07;
       if (this.bossDie >= 0) { this.bossDie += dt * 0.85; const k = Math.min(1, this.bossDie); x = Math.sin(this.t * 55) * 0.12 * (1 - k); s = 1 - k * k; sy = 1 - k * 0.4; rz = k * 0.3; if (Math.random() < dt * 26) this.particles.emit('puff', 2, 0, 2, -z, { v: 3, up: 3, s: 0.9, T: 1.2, g: -1.2, spread: 1.8 }); }
-      s = Math.max(0.01, s); f.push(mat(x, y, -z, -0.02 + w * 0.12, 0, rz, s * (1 + hit * 0.012), s * sy, s), 1, this.bossDie >= 0 ? 0.6 : hit * 0.09 * (1 + Math.sin(this.t * 38)), 0, roar * 1.2 + w * 0.8 + rage);
+      s = Math.max(0.01, s); f.push(mat(x, y, -z, -0.02 + w * 0.12, 0, rz, s * (1 + hit * 0.012), s * sy, s), 1, this.bossDie >= 0 ? 0.6 : hit * 0.3, 0, roar * 1.2 + w * 0.8 + rage);
       this.decals.push(0, 0, -z + 0.4, 13 * s, 8 * s, big && sim.level.world === 5 ? 0x5a7aff : 0xff6a1c, 0, 0.6);
       if (this.bossDie < 0 && Math.random() < dt * 22) this.particles.emit('spark', 1, (Math.random() - 0.5) * 5, 3 + Math.random() * 3, -z, { c: FIRE, v: 1, up: 3.5, s: 0.1, T: 1.2, g: -2 });
     }
     f.end();
   }
   private drawZones(sim: Sim) {
-    this.balls.begin(); this.rollers.begin();
+    this.balls.begin(); this.rollers.begin(); this.marks.begin();
     for (const q of sim.zones) {
       const k = q.t / q.T; const z0 = -sim.z;
-      if (q.k === 'ball') { this.decals.push(1, q.x, -q.z, q.r * 2.35, q.r * 2.35, 0xff2a1a, k); const f = Math.max(0, (k - 0.25) / 0.75); if (k > 0.25) { const y = lerp(4.2, 0.4, f) + Math.sin(f * Math.PI) * 3.2, x = lerp(q.sx, q.x, f), z = -lerp(q.sz, q.z, f); this.balls.push(mat(x, y, z, this.t * 8, 0, 0, 1.25), 0, 0, 0); if (Math.random() < 0.6) this.particles.emit('spark', 1, x, y, z, { c: FIRE, v: 0.6, up: 0.6, s: 0.14, T: 0.4, g: 1 }); } }
-      else { const w = q.k === 'half' ? 3.3 : q.r * 2.1; this.decals.push(2, q.x, z0 - 3.2, w, 15, 0xff2a1a, k); const f = Math.max(0, (k - 0.3) / 0.7); if (k > 0.3) { const z = -lerp(q.sz, sim.z, f); const n = q.k === 'half' ? 2 : 1; for (let i = 0; i < n; i++) { const x = q.x + (i - (n - 1) / 2) * 1.6; const snow = sim.level.world === 3; if (snow) this.snowRollers.push(mat(x, 0.95, z, this.t * 9, 0, 0, n > 1 ? 0.8 : 0.95)); else this.rollers.push(mat(x, 0.7, z, this.t * 9, 0, 0, n > 1 ? 0.85 : 1, 1.05, 1.05)); } if (Math.random() < 0.5) this.particles.emit('puff', 1, q.x, 0.2, z, { c: 0xffd9b8, v: 1, up: 1, s: 0.25, T: 0.4, spread: q.r }); } }
+      if (q.k === 'ball') { this.marks.push(1, q.x, -q.z, q.r * 2.35, q.r * 2.35, 0xff2a1a, k); const f = Math.max(0, (k - 0.25) / 0.75); if (k > 0.25) { const y = lerp(4.2, 0.4, f) + Math.sin(f * Math.PI) * 3.2, x = lerp(q.sx, q.x, f), z = -lerp(q.sz, q.z, f); this.balls.push(mat(x, y, z, this.t * 8, 0, 0, 1.25), 0, 0, 0); if (Math.random() < 0.6) this.particles.emit('spark', 1, x, y, z, { c: FIRE, v: 0.6, up: 0.6, s: 0.14, T: 0.4, g: 1 }); } }
+      else { const w = q.k === 'half' ? 3.3 : q.r * 2.1; this.marks.push(2, q.x, z0 - 3.2, w, 15, 0xff2a1a, k); const f = Math.max(0, (k - 0.3) / 0.7); if (k > 0.3) { const z = -lerp(q.sz, sim.z, f); const n = q.k === 'half' ? 2 : 1; for (let i = 0; i < n; i++) { const x = q.x + (i - (n - 1) / 2) * 1.6; const snow = sim.level.world === 3; if (snow) this.snowRollers.push(mat(x, 0.95, z, this.t * 9, 0, 0, n > 1 ? 0.8 : 0.95)); else this.rollers.push(mat(x, 0.7, z, this.t * 9, 0, 0, n > 1 ? 0.85 : 1, 1.05, 1.05)); } if (Math.random() < 0.5) this.particles.emit('puff', 1, q.x, 0.2, z, { c: 0xffd9b8, v: 1, up: 1, s: 0.25, T: 0.4, spread: q.r }); } }
     }
-    this.balls.end(); this.rollers.end();
+    this.balls.end(); this.rollers.end(); this.marks.end();
   }
   private ambient(dt: number, z: number) {
     this.snowT += dt; const w = this.world; const e = (k: 'puff' | 'spark', rate: number, o: Parameters<Particles['emit']>[5], y: number) => { if (Math.random() < rate * dt * this.particles.amount) this.particles.emit(k, 1, (Math.random() - 0.5) * 14, y, -z - 2 - Math.random() * 22, o); };
@@ -277,7 +278,7 @@ export class View {
   private camera(sim: Sim, x: number, z: number, dt: number) {
     this.camX = lerp(this.camX, x * 0.32, 1 - Math.exp(-dt * 7)); const boss = sim.boss ? 1 : 0; this.camBlend = lerp(this.camBlend, boss, 1 - Math.exp(-dt * 2.4));
     let px: number, py: number, pz: number, lx: number, ly: number, lz: number, k = 1 - Math.exp(-dt * 16); const b = this.camBlend; const tall = Math.min(1.1, Math.max(0.94, 0.47 / this.cam.aspect));
-    if (this.mode === 'home') { const a = Math.sin(this.t * 0.25) * 0.16; px = 2.5 + a * 5; py = 3.7; pz = -z + 8.6; lx = -0.1; ly = this.cam.aspect < 0.7 ? -0.2 : 0.8; lz = -z - 5; }
+    if (this.mode === 'home') { const a = Math.sin(this.t * 0.25) * 0.16; px = 2.5 + a * 5; py = 4.1; pz = -z + 9.5; lx = -0.1; ly = this.cam.aspect < 0.7 ? 0.25 : 1; lz = -z - 5; }
     else if (this.cheer > 0.5 && sim.level.end.t === 'wave') { px = this.camX; py = 6; pz = -z + 7.5; lx = this.camX; ly = 0.4; lz = -z - 2; k = 1 - Math.exp(-dt * 3); }
     else { px = this.camX; py = lerp(9.6, 9.2, b) * tall; pz = -z + lerp(9.3, 9.9, b) * tall; lx = this.camX * 0.85; ly = lerp(0, 1.4, b); lz = -z - lerp(6.6, 7.4, b); }
     if (this.snap) { k = 1; this.snap = false; }

@@ -45,4 +45,4 @@ export class Labels {
   }
   end() { this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; this.p.needsUpdate = this.q.needsUpdate = this.c.needsUpdate = true; }
 }
-export const fmt = (n: number) => { n = Math.max(0, Math.ceil(n)); return n < 10000 ? String(n) : n < 1e6 ? (n / 1000).toFixed(n < 1e5 ? 1 : 0) + 'K' : (n / 1e6).toFixed(1) + 'M'; };
+export const fmt = (n: number) => { n = Math.max(0, Math.ceil(n)); return n < 10000 ? String(n) : n < 1e6 ? (n / 1000).toFixed(n < 1e5 ? 1 : 0).replace('.0', '') + 'K' : (n / 1e6).toFixed(1).replace('.0', '') + 'M'; };

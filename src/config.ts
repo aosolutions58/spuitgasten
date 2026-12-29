@@ -6,7 +6,7 @@ export const CFG = {
     maxVisible: 60,
     speed: 6.8,
     slot: 0.26, // straalgroei van de formatie
-    steer: 26, // hoe strak de ploeg de vinger volgt (1/s)
+    steer: 38, // hoe strak de ploeg de vinger volgt (1/s)
     maxCount: 99999,
   },
   water: {

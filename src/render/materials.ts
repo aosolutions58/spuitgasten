@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /** Laat de wereld naar de horizon wegbuigen: geldt voor alle materialen via project_vertex. */
 export const BEND = 0.0013;
-export const bendGLSL = `mvPosition.y -= ${BEND} * mvPosition.z * mvPosition.z;`;
+export const bendGLSL = `mvPosition.y -= ${BEND} * mvPosition.z * mvPosition.z * step(0.5, -projectionMatrix[2][3]);`;
 THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('gl_Position = projectionMatrix * mvPosition;', bendGLSL + '\ngl_Position = projectionMatrix * mvPosition;');
 
 export const U = { time: { value: 0 }, rim: { value: new THREE.Color(0xffffff) } };
@@ -41,12 +41,12 @@ export function toy(opts: { fx?: boolean; rim?: number; transparent?: boolean } 
         float a8 = uTime * 40.0; float cx = aG.z; float sgn = sign(position.x);
         vec2 d = vec2(position.x - sgn * cx, position.z); transformed.x = sgn * cx + d.x * cos(a8) - d.y * sin(a8); transformed.z = d.x * sin(a8) + d.y * cos(a8);
       }` : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow; varying float vHit; uniform vec3 uRim;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow; varying float vHit; uniform vec3 uRim; uniform float uTime;')
       .replace('#include <opaque_fragment>', `
       float rimF = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.6);
       outgoingLight += uRim * rimF * ${rim} * (1.0 - vGlow) * (0.35 + 0.65 * max(0.0, normal.y));
       outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.06, vGlow);
-      outgoingLight = mix(outgoingLight, vec3(1.0, 0.98, 0.9), vHit * 0.55);
+      outgoingLight = mix(outgoingLight, vec3(1.0, 0.98, 0.9), vHit * (0.2 + 0.2 * sin(uTime * 45.0)));
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => `toy${opts.fx ? 1 : 0}${rim}`;

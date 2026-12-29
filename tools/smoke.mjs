@@ -1,0 +1,20 @@
+// Speelt de echte (online) versie met echte aanrakingen: URL=... node tools/smoke.mjs
+import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+const URL_ = process.env.URL ?? 'http://localhost:4173/spuitgasten/'; const errs = [], bad = [], ext = [];
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ignoreHTTPSErrors: false }), p = await c.newPage();
+p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|GL Driver/i.test(m.text())) errs.push(m.text()); }); p.on('pageerror', (e) => errs.push(String(e)));
+p.on('response', (r) => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); }); p.on('request', (r) => { if (!r.url().startsWith(new URL(URL_).origin) && !/^(data|blob):/.test(r.url())) ext.push(r.url()); }); p.on('requestfailed', (r) => bad.push('mislukt ' + r.url()));
+const say = (n, ok, x = '') => { console.log((ok ? 'OK   ' : 'FOUT ') + n, x); if (!ok) process.exitCode = 1; };
+await p.goto(URL_ + '?test'); await p.waitForFunction(() => window.__game, null, { timeout: 60000 }); await p.waitForTimeout(1200);
+await p.evaluate(() => navigator.serviceWorker.ready); say('service worker actief', true);
+await p.click('[data-a=play]', { force: true }); await p.waitForTimeout(600); say('level start', await p.evaluate(() => window.__game.state === 'play' && window.__game.level === 1)); say('handje zichtbaar', await p.isVisible('.hand'));
+await p.mouse.move(195, 600); await p.mouse.down(); await p.mouse.move(300, 600, { steps: 4 }); await p.waitForTimeout(500); const x = await p.evaluate(() => window.__game.sim.x); say('sturen naar rechts', x > 1, x.toFixed(2)); say('handje weg', !(await p.isVisible('.hand')));
+await p.mouse.move(110, 600, { steps: 4 }); await p.waitForTimeout(500); const x2 = await p.evaluate(() => window.__game.sim.x); say('sturen naar links', x2 < 0, x2.toFixed(2)); await p.mouse.up();
+await p.waitForTimeout(3500); await p.screenshot({ path: 'shots/smoke.png' }); say('ploeg groeit', await p.evaluate(() => window.__game.sim.peak > 1), String(await p.evaluate(() => window.__game.sim.count)));
+await p.goBack(); await p.waitForTimeout(300); say('terugknop pauzeert', (await p.evaluate(() => window.__game.state)) === 'pause'); await p.click('.on [data-a=resume]', { force: true }); say('verder', (await p.evaluate(() => window.__game.state)) === 'play');
+await p.evaluate(() => { const g = window.__game; g.sim.lose(1e6, 0, g.sim.z); }); const t0 = Date.now(); await p.waitForSelector('.on [data-a=again]'); await p.click('.on [data-a=again]', { force: true }); say('opnieuw na verlies', (await p.evaluate(() => window.__game.state)) === 'play', Date.now() - t0 + ' ms');
+await p.evaluate(() => { const g = window.__game; g.sim.gates = []; g.sim.mobs = []; g.sim.qi = 1e6; g.sim.z = g.sim.pz = g.sim.level.length - 3; }); await p.waitForSelector('.on [data-a=next]', { timeout: 30000 }); await p.waitForTimeout(900); await p.click('.on [data-a=home]', { force: true });
+await p.waitForTimeout(500); const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('spuitgasten.v1'))); say('voortgang bewaard', sv.level === 2 && sv.coins > 0, JSON.stringify(sv)); await p.click('[data-u=power]', { force: true }); say('upgrade gekocht', (await p.evaluate(() => window.__game.save.up.power)) === 1);
+await c.setOffline(true); await p.reload(); await p.waitForFunction(() => window.__game, null, { timeout: 60000 }); say('werkt offline', (await p.evaluate(() => window.__game.save.level)) === 2); await c.setOffline(false);
+say('geen consolefouten', !errs.length, errs.join(' | ').slice(0, 800)); say('alles geladen', !bad.length, bad.join(' | ')); say('geen externe servers', !ext.length, ext.join(' ')); await b.close();

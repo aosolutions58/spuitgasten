@@ -38,19 +38,19 @@ export class Water {
 /** Schaduwvlekken, gloed en waarschuwingen op de grond. */
 export class Decals {
   mesh: THREE.InstancedMesh; private a: THREE.InstancedBufferAttribute; private n = 0; private m = new THREE.Matrix4(); private c = new THREE.Color();
-  constructor(private cap = 200) {
+  constructor(private cap = 200, over = false) {
     const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); this.a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); g.setAttribute('aD', this.a);
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { uTime: U.time },
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: !over, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { uTime: U.time },
       vertexShader: `attribute vec4 aD; varying vec2 vU; varying vec4 vD; varying vec3 vC; varying vec2 vS; void main(){ vU=uv*2.0-1.0; vD=aD; vC=instanceColor; vS=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz)); vec4 mvPosition=viewMatrix*instanceMatrix*vec4(position,1.0); ${bendGLSL} gl_Position=projectionMatrix*mvPosition; }`,
       fragmentShader: `varying vec2 vU; varying vec4 vD; varying vec3 vC; varying vec2 vS; uniform float uTime;
       void main(){ float a=0.0; vec3 c=vC; float r=length(vU);
        if(vD.x<0.5){ a=vD.z*smoothstep(1.0,0.1,r); }
-       else if(vD.x<1.5){ float p=vD.y; float ring=smoothstep(0.80,0.84,r)*smoothstep(1.0,0.96,r); float fill=step(r,p*0.84); float dash=step(0.35,fract(atan(vU.y,vU.x)*1.9099+uTime*0.8)); a=ring*0.95+fill*0.45+(1.0-ring)*step(r,0.84)*0.22; c=mix(vC,vec3(1.0,0.95,0.4),ring*(1.0-dash)); a*=0.75+0.25*sin(uTime*20.0*(0.4+p)); }
-       else { float p=vD.y; vec2 d=(1.0-abs(vU))*vS*0.5; float e=min(d.x,d.y); float edge=1.0-smoothstep(0.08,0.14,e); float st=step(0.5,fract((vU.x*vS.x+vU.y*vS.y)*0.35+uTime*1.2)); a=edge*0.95+0.2+st*0.22*(0.5+p); a*=0.7+0.3*sin(uTime*18.0*(0.4+p)); }
+       else if(vD.x<1.5){ float p=vD.y; float ring=smoothstep(0.80,0.84,r)*smoothstep(1.0,0.96,r); float fill=step(r,p*0.84); float dash=step(0.35,fract(atan(vU.y,vU.x)*1.9099+uTime*0.8)); a=ring*1.0+fill*0.42+(1.0-ring)*step(r,0.84)*0.28; c=mix(vC,vec3(1.0,0.95,0.4),ring*(1.0-dash)); a*=0.88+0.12*sin(uTime*20.0*(0.4+p)); }
+       else { float p=vD.y; vec2 d=(1.0-abs(vU))*vS*0.5; float e=min(d.x,d.y); float edge=1.0-smoothstep(0.08,0.14,e); float st=step(0.5,fract((vU.x*vS.x+vU.y*vS.y)*0.35+uTime*1.2)); a=edge*0.95+0.24+st*0.26*(0.5+p); a*=0.86+0.14*sin(uTime*18.0*(0.4+p)); }
        if(a<0.01) discard; gl_FragColor=vec4(c,a);
        #include <colorspace_fragment>
       }` });
-    this.mesh = new THREE.InstancedMesh(g, mat, cap); this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.count = 0;
+    this.mesh = new THREE.InstancedMesh(g, mat, cap); this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); this.mesh.frustumCulled = false; this.mesh.renderOrder = over ? 6 : 1; this.mesh.count = 0;
   }
   begin() { this.n = 0; }
   push(type: 0 | 1 | 2, x: number, z: number, w: number, d: number, color: number, p = 0, alpha = 0.4) { if (this.n >= this.cap) return; const i = this.n++; this.m.makeScale(w, 1, d).setPosition(x, 0.03 + (type ? 0.02 : 0), z); this.mesh.setMatrixAt(i, this.m); this.c.set(color); this.mesh.instanceColor!.setXYZ(i, this.c.r, this.c.g, this.c.b); this.a.setXYZW(i, type, p, alpha, 0); }

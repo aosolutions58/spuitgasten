@@ -8,8 +8,8 @@ export const WORLDS: World[] = [
   { sky: [[0, '#4a3aa8'], [0.22, '#a04fb4'], [0.42, '#ff7f7a'], [0.6, '#ffc487']], fog: 0xffb48a, near: 42, far: 88, sun: 0xffe0b0, sunI: 2.5, sunPos: [-7, 13, 5], hemiS: 0xffd2d8, hemiG: 0x8a6aa8, hemiI: 1.75, rim: 0xffc09a, road: 0x635f8f, line: 0xffe9c9, curb: 0xffd3a8, ground: 0xc9908a, roller: 'roller' },
   { sky: [[0, '#1f7fe0'], [0.35, '#6cc8ff'], [0.6, '#d3f5ff']], fog: 0xbdeaff, near: 42, far: 90, sun: 0xfff4d6, sunI: 2.7, sunPos: [7, 14, 5], hemiS: 0xe2f6ff, hemiG: 0x7a93b5, hemiI: 1.8, rim: 0xffffff, road: 0x7583a6, line: 0xffe27a, curb: 0xffc93a, ground: 0x23a9cf, roller: 'roller' },
   { sky: [[0, '#6a86e8'], [0.32, '#a9bcff'], [0.6, '#ffe0ee']], fog: 0xe6e6ff, near: 38, far: 84, sun: 0xfff0dc, sunI: 2.1, sunPos: [-7, 13, 5], hemiS: 0xeaf2ff, hemiG: 0x9fb0e0, hemiI: 1.8, rim: 0xffffff, road: 0x7f92c4, line: 0xf4f8ff, curb: 0xffffff, ground: 0xe9f2ff, roller: 'sneeuwbal' },
-  { sky: [[0, '#5a2348'], [0.3, '#b8443e'], [0.6, '#ffa257']], fog: 0xf08f58, near: 36, far: 82, sun: 0xffc07a, sunI: 2.4, sunPos: [6, 13, 5], hemiS: 0xffc9a0, hemiG: 0x5a6a4a, hemiI: 1.65, rim: 0xff9a4a, road: 0x8f6a55, line: 0xb58c6c, curb: 0x6f9a48, ground: 0x54803f, roller: 'roller' },
-  { sky: [[0, '#0a0e33'], [0.32, '#2a2670'], [0.6, '#7a4aa8']], fog: 0x4a3f92, near: 38, far: 86, sun: 0xc9d4ff, sunI: 2.2, sunPos: [-6, 14, 6], hemiS: 0x9fb0ff, hemiG: 0x5a3f8f, hemiI: 1.9, rim: 0x7ad8ff, road: 0x454b80, line: 0x5ff0e0, curb: 0xffb02e, ground: 0x2f3566, roller: 'roller' },
+  { sky: [[0, '#5a2348'], [0.3, '#b8443e'], [0.6, '#ffa257']], fog: 0xf08f58, near: 36, far: 82, sun: 0xffc07a, sunI: 2.4, sunPos: [6, 13, 5], hemiS: 0xffc9a0, hemiG: 0x5a6a4a, hemiI: 1.65, rim: 0xff9a4a, road: 0x6f5a66, line: 0xd9a878, curb: 0x6f9a48, ground: 0x54803f, roller: 'roller' },
+  { sky: [[0, '#0a0e33'], [0.32, '#2a2670'], [0.6, '#7a4aa8']], fog: 0x4a3f92, near: 38, far: 86, sun: 0xfff0f4, sunI: 2.9, sunPos: [-6, 14, 6], hemiS: 0xc4ceff, hemiG: 0x6a4f9f, hemiI: 2.0, rim: 0x7ad8ff, road: 0x454b80, line: 0x5ff0e0, curb: 0xffb02e, ground: 0x2f3566, roller: 'roller' },
 ];
 
 function roadBase(g: Geo, w: World, i: number) {

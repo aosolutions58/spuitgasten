@@ -165,12 +165,12 @@ export function bossSneeuw() {
   return g.build();
 }
 export function bossBoom() {
-  const g = new Geo(); const b1 = 0x5e3524, b2 = 0x8f5636;
-  g.cyl(1.45, 2.05, 4.6, { p: [0, 2.3, 0], s: [1, 1, 0.85], c: b1, c2: b2 }, 14); for (let i = 0; i < 9; i++) { const a = (i / 9) * R * 2; g.caps(0.16, 3.4, { p: [Math.cos(a) * 1.66, 2.3, Math.sin(a) * 1.42], r: [Math.sin(a) * -0.13, 0, Math.cos(a) * 0.13], c: 0x4a281b }, 5); }
+  const g = new Geo(); const b1 = 0x7a4430, b2 = 0xc98350;
+  g.cyl(1.45, 2.05, 4.6, { p: [0, 2.3, 0], s: [1, 1, 0.85], c: b1, c2: b2 }, 14); for (let i = 0; i < 9; i++) { const a = (i / 9) * R * 2; g.caps(0.16, 3.4, { p: [Math.cos(a) * 1.66, 2.3, Math.sin(a) * 1.42], r: [Math.sin(a) * -0.13, 0, Math.cos(a) * 0.13], c: 0x5e3222 }, 5); }
   for (let i = 0; i < 7; i++) { const a = R * (i / 6); g.caps(0.36, 1.2, { p: [Math.cos(a) * 2.2, 0.2, Math.sin(a) * 1.5], r: [Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25], c: b1 }, 7); }
   bossFace(g, 3.15, 1.28, 0.95, { iris: 0x2f7a1e, brow: 0x3a2015, eyeC: 0xffef9a });
   for (const s of [-1, 1]) { g.caps(0.34, 1.8, { p: [s * 2.25, 3.9, 0], r: [0, 0, -s * 0.95], c: b1, c2: b2 }, 8); g.caps(0.2, 0.9, { p: [s * 3.15, 4.75, 0.1], r: [0, 0, -s * 0.15], c: b2 }, 7); g.caps(0.17, 0.7, { p: [s * 3.35, 4.25, 0.2], r: [0, 0, -s * 1.4], c: b2 }, 7); g.flame(0.55, 1.7, { p: [s * 3.3, 4.9, 0.1], c: 0xffd83a, c2: 0xff3c1e }, 9); g.flame(0.32, 0.9, { p: [s * 3.75, 4.3, 0.2], c: 0xffc52e, c2: 0xff3c1e }, 7); }
-  for (const [x, y, z, r] of [[0, 5.4, -0.3, 1.5], [-1.4, 5.0, -0.2, 1.1], [1.4, 5.0, -0.2, 1.1], [-0.75, 6.3, -0.4, 1.0], [0.8, 6.2, -0.4, 1.0]]) g.ball(r, { p: [x, y, z], s: [1, 0.85, 0.85], c: 0xc2410f, c2: 0xff9a2a, glow: 0.35 }, 12, 9);
+  for (const [x, y, z, r] of [[0, 5.4, -0.3, 1.5], [-1.4, 5.0, -0.2, 1.1], [1.4, 5.0, -0.2, 1.1], [-0.75, 6.3, -0.4, 1.0], [0.8, 6.2, -0.4, 1.0]]) g.ball(r, { p: [x, y, z], s: [1, 0.85, 0.85], c: 0xd8420f, c2: 0xffb02a, glow: 0.45 }, 12, 9);
   hair(g, 5.6, 4.2, 8, 2.8); g.cyl(0.3, 0.36, 0.12, { p: [0.95, 1.05, 1.42], r: [R / 2, 0, 0], c: 0xc98a55 }, 12); return g.build();
 }
 export function bossFabriek() {

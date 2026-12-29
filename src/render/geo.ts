@@ -31,7 +31,8 @@ export class Geo {
     return this;
   }
   box(w: number, h: number, d: number, o: Opt, r = 0.06, seg = 2) { return this.add(new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), o); }
-  cube(w: number, h: number, d: number, o: Opt) { return this.add(new THREE.BoxGeometry(w, h, d), o); }
+  /** Lange stukken krijgen onderverdeling, anders buigen ze niet mee met de horizon. */
+  cube(w: number, h: number, d: number, o: Opt) { return this.add(new THREE.BoxGeometry(w, h, d, 1, 1, Math.max(1, Math.round(d / 3))), o); }
   ball(r: number, o: Opt, a = 12, b = 9) { return this.add(new THREE.SphereGeometry(r, a, b), o); }
   dome(r: number, o: Opt, f = 0.5, a = 14, b = 6) { return this.add(new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, Math.PI * f), o); }
   cyl(r1: number, r2: number, h: number, o: Opt, a = 12) { return this.add(new THREE.CylinderGeometry(r1, r2, h, a), o); }
