@@ -44,7 +44,8 @@
 - Lettertype en letterkaart uitgebreid met Turkse letters. `node tools/talen.mjs` controleert in elke taal of alle tekst past.
 - Nog te doen: de Turkse teksten laten nalezen door iemand die goed Turks spreekt.
 
-## Laadscherm met aosolutions-logo
+## Laadscherm
 
-- Staat rechtstreeks in `index.html`, dus direct zichtbaar. Alleen transform en opacity bewegen. Het logo speelt 2 seconden terwijl het spel laadt; daarna spoelt een watergolf het weg (`src/main.ts`).
+- Brandende stad, de ploeg, het logo Hydro Squad en klein onderin het logo van aosolutions. Staat rechtstreeks in `index.html`, dus direct zichtbaar; alleen transform en opacity bewegen. Speelt minstens 2 seconden terwijl het spel laadt; daarna blust een watergolf alles (`src/main.ts`).
+- De ploeg is een plaatje van de echte 3D-modellen: `node tools/ploegplaatje.mjs`.
 - Met `?test` wordt het overgeslagen. Beeldjes maken: `node tools/laadscherm.mjs`.

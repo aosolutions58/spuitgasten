@@ -5,7 +5,7 @@ import { lang, t } from './i18n';
 document.title = t('app.title'); document.documentElement.lang = lang;
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const el = document.getElementById('boot')!, test = new URLSearchParams(location.search).has('test');
-/** Zo lang duurt de logo-animatie; het spel laadt ondertussen. */
+/** Zo lang duurt de animatie minstens; het spel laadt ondertussen. */
 const LOGO = test ? 0 : 2000;
 const wacht = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const balk = (v: number) => { (el.querySelector('.laad u') as HTMLElement).style.transform = `translateX(${v - 100}%)`; };
@@ -18,7 +18,7 @@ async function boot() {
   game.start(); balk(100);
   if (test) (window as unknown as { __game: Game }).__game = game;
   await wacht(Math.max(test ? 0 : 350, LOGO - performance.now()));
-  // Een golf water spoelt het logo weg; halverwege is alles bedekt en komt het spel tevoorschijn
+  // Een golf water blust alles; halverwege is alles bedekt en komt het spel tevoorschijn
   if (test) { el.remove(); return; }
   el.classList.add('weg'); await wacht(525); el.classList.add('open'); await wacht(560); el.remove();
 }
