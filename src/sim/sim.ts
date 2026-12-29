@@ -91,7 +91,7 @@ export class Sim {
   }
 
   private spawn() {
-    while (this.qi < this.queue.length && this.queue[this.qi].z < this.z + 75) {
+    while (this.qi < this.queue.length && this.queue[this.qi].z < this.z + CFG.view) {
       const q = this.queue[this.qi++];
       if (q.t === 'gates') this.gates.push({ id: this.nid++, z: q.z, l: clone(q.l), r: clone(q.r), move: q.move ?? 0, swap: q.swap ?? 0, div: 0, acc: [0, 0], hit: [0, 0], done: false, flip: false, near: false });
       else if (q.t === 'mob') this.addMob(q.k, q.x, q.z, q.hp, q.dmg);

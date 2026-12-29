@@ -29,7 +29,7 @@ function formation(f: string, n: number, r: Rng): [number, number][] {
     else if (f === 'l') o.push([-2.3 + (i % 2) * 1.0, Math.floor(i / 2) * 1.3]);
     else if (f === 'r') o.push([2.3 - (i % 2) * 1.0, Math.floor(i / 2) * 1.3]);
     else if (f === 'b') { const w = n > 9 ? 4 : 3; o.push([((i % w) - (w - 1) / 2) * (w === 4 ? 1.35 : 1.6), Math.floor(i / w) * 1.7]); }
-    else if (f === 'z') o.push([(i % 2 ? 1 : -1) * r.range(0.9, 2.3), i * (n > 4 ? 1.3 : 4)]);
+    else if (f === 'z') o.push([(i % 2 ? 1 : -1) * r.range(0.9, 2.3), i * (n > 4 ? 1.2 : 2.4)]);
     else if (f === 'c') { const a = (i / n) * Math.PI * 2; o.push([Math.cos(a) * 1.8, 1.8 + Math.sin(a) * 1.8]); }
     else if (f === 'm') o.push([0, i * 3]);
     else o.push([n === 1 ? r.pick([-0.9, 0, 0.9]) : c * (3.6 / n) + r.range(-0.2, 0.2), i * 2.6]);
@@ -37,29 +37,51 @@ function formation(f: string, n: number, r: Rng): [number, number][] {
   return o;
 }
 
+const runTime = (id: number, end: string) => (end === 'golf' ? CFG.pace.wave : CFG.pace.run) + Math.min(4, id * 0.08);
+const endT0 = (tail: string) => tail.split(/\s+/)[0];
+/** Hoeveel ruimte een onderdeel krijgt: zware groepen iets meer, bonussen weinig. */
+const weight = (t: string) => {
+  if (/^[HD]\//.test(t)) return 0.4;
+  if (/^[a-zA-Z][~!]?$/.test(t)) return t[0] === 'e' || t[0] === 'u' ? 0.85 : 1;
+  const heavy = [...t.matchAll(/([goh])(\d+)/g)].reduce((a, m) => a + +m[2] * (m[1] === 'g' ? 0.3 : m[1] === 'h' ? 0.25 : 0.08), 0);
+  return Math.min(1.7, 0.95 + heavy);
+};
+/** Vult de bouwtekening aan met kleine poorten en groepjes, zodat er steeds iets te doen is. */
+function fill(src: string[], id: number, end: string): string[] {
+  const r = new Rng(id * 53 + 11), body = src.join(' '), out = src.map((t) => [t]);
+  const kinds = ['v3/i', 'v4/v', 'v4/b']; if (/\bs|\+s/.test(body)) kinds.push('s4/i', 's5/z'); if (/o\d/.test(body)) kinds.push('o2/i'); if (/f\d/.test(body)) kinds.push('f1');
+  const spots = src.map((t, i) => (/^[a-zA-Z][~!]?$|^[HD]\//.test(t) ? -1 : i)).filter((i) => i >= 0);
+  const goal = (runTime(id, end) * CFG.crew.speed - 31) / CFG.pace.gap; let sum = src.reduce((a, t) => a + weight(t), 0);
+  for (let k = 0; sum + 0.9 < goal && k < 12; k++) {
+    // steeds om en om verdelen over het level
+    const at = spots[Math.floor(((k * 0.618 + 0.3) % 1) * spots.length)], g = r.chance(id > 1 ? 0.3 : 0) ? 'u' : 'e', m = r.pick(kinds);
+    out[at].push(g, m); sum += weight(g) + weight(m);
+  }
+  return out.flat();
+}
+
 export interface Tuning { end: number; mob: number; stars: [number, number] }
 
 export function buildLevel(id: number, blueprint: string, world: number, tune: Tuning): LevelDef {
   const rng = new Rng(id * 131 + 7);
   const [body, tail] = blueprint.split('|').map((s) => s.trim());
-  const tokens = body.split(/\s+/);
+  const tokens = fill(body.split(/\s+/), id, endT0(tail));
   const ref = statsFor(expectedUpgrades(id));
   let c = ref.crew, pw = ref.power, rt = ref.rate * CFG.water.rate;
   const diff = difficulty(id) * tune.mob;
   const [endT, ...atkS] = tail.split(/\s+/);
-  const weights = tokens.map((t) => (/^[HD]\//.test(t) ? 0.42 : /^[a-zA-Z][~!]?$/.test(t) ? 1.05 : /^b/.test(t) ? 0.85 : 1));
+  const weights = tokens.map(weight);
   const total = weights.reduce((a, b) => a + b, 0);
-  const runTime = (endT === 'golf' ? 53 : 44) + Math.min(5, id * 0.1) + (endT === 'baas' ? 2 : 0);
-  const length = Math.round(runTime * CFG.crew.speed);
-  const unit = (length - 34) / total;
+  const length = Math.round(runTime(id, endT) * CFG.crew.speed);
+  const unit = (length - 31) / total;
   const events: LevelEvent[] = [];
-  let z = 24;
+  let z = 21;
   tokens.forEach((tok, i) => {
     const at = Math.round(z * 10) / 10;
     if (/^[HD]\//.test(tok)) {
       events.push({ t: 'item', z: at, x: tok[2] === 'l' ? -1.9 : tok[2] === 'r' ? 1.9 : rng.pick([-0.8, 0.8]), k: tok[0] === 'H' ? 'kraan' : 'drone' });
     } else if (/^[a-zA-Z][~!]?$/.test(tok)) {
-      const G = CFG.water.gateGain * Math.sqrt(c) * Math.sqrt(pw) * rt * 2.1; // wat je er ongeveer bij kunt spuiten
+      const G = CFG.water.gateGain * Math.sqrt(c) * Math.sqrt(pw) * rt * 1.75; // wat je er ongeveer bij kunt spuiten
       const plus = (f: number): GateDef => ({ k: 'add', v: Math.max(1, round(c * f * rng.range(0.85, 1.15) + 1)) });
       const min = (f: number): GateDef => ({ k: 'add', v: -Math.max(2, round(G * f * rng.range(0.85, 1.15) + c * 0.1)) });
       const lock = (r: GateDef, s: number): GateDef => ({ k: 'lock', v: Math.max(3, round(c * pw * rt * s * Math.min(1.15, diff + 0.1))), r });
@@ -67,6 +89,8 @@ export function buildLevel(id: number, blueprint: string, world: number, tune: T
       const x = (v: number): GateDef => ({ k: 'mul', v });
       let l: GateDef, r: GateDef;
       switch (tok[0]) {
+        case 'e': l = plus(CFG.pace.minGate); r = plus(CFG.pace.maxGate); break;
+        case 'u': l = min(0.35); r = plus(CFG.pace.maxGate * 0.7); break;
         case 'a': l = plus(0.35); r = plus(0.7); break;
         case 'n': l = min(0.8); r = plus(0.3); break;
         case 'N': l = min(0.4); r = min(1.1); break;

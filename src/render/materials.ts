@@ -2,7 +2,10 @@ import * as THREE from 'three';
 
 /** Laat de wereld naar de horizon wegbuigen: geldt voor alle materialen via project_vertex. */
 export const BEND = 0.0013;
-export const bendGLSL = `mvPosition.y -= ${BEND} * mvPosition.z * mvPosition.z * step(0.5, -projectionMatrix[2][3]);`;
+/** Voorbij CREST zakt de weg extra weg: wat ver weg is komt daardoor geleidelijk over de horizon omhoog. */
+const CREST = 78, DROP = 0.0034;
+const bendOf = (z: string) => `mvPosition.y -= (${BEND} * ${z} * ${z} + ${DROP} * pow(max(0.0, -${z} - ${CREST.toFixed(1)}), 2.0)) * step(0.5, -projectionMatrix[2][3]);`;
+export const bendGLSL = bendOf('mvPosition.z'), bendLabelGLSL = bendOf('bz');
 THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('gl_Position = projectionMatrix * mvPosition;', bendGLSL + '\ngl_Position = projectionMatrix * mvPosition;');
 
 export const U = { time: { value: 0 }, rim: { value: new THREE.Color(0xffffff) } };

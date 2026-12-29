@@ -116,7 +116,7 @@ export class Game {
     const L = this.sim.level, id = this.level, replay = id < this.save.level, stars = won ? starsFor(L, this.sim.count) : 0, s = this.save;
     const boss = this.sim.boss; const prog = boss ? 0.8 + 0.2 * (1 - boss.hp / boss.max) : this.sim.progress * 0.8; const coins = reward(L, won, stars, prog, replay);
     s.coins += coins; if (won) { s.stars[id] = Math.max(s.stars[id] ?? 0, stars); if (!replay) { s.level = id + 1; s.fails = 0; } } else if (!replay) s.fails++;
-    this.persist(); this.state = won ? 'won' : 'lost'; this.result = { coins, stars }; this.endT = won ? (L.end.t === 'boss' ? 2.7 : 1.7) : 0.6; this.drag = null; audio.water(0, 0); audio.music(false); if (won) setTimeout(() => audio.win(), L.end.t === 'boss' ? 700 : 150); else audio.lose(); haptics.light(); this.ui.leavePlay();
+    this.persist(); this.state = won ? 'won' : 'lost'; this.result = { coins, stars }; this.endT = won ? (L.end.t === 'boss' ? 2.3 : 1.3) : 0.6; this.drag = null; audio.water(0, 0); audio.music(false); if (won) setTimeout(() => audio.win(), L.end.t === 'boss' ? 700 : 150); else audio.lose(); haptics.light(); this.ui.leavePlay();
   }
 
   /** Meet de beeldsnelheid en schakel zo nodig terug in kwaliteit. */

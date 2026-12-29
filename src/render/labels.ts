@@ -1,6 +1,6 @@
 /** Alle cijfers en woorden in de 3D-wereld, in één of twee draw calls via een letterkaart. */
 import * as THREE from 'three';
-import { bendGLSL } from './materials';
+import { bendLabelGLSL } from './materials';
 
 const CHARS = '0123456789+-×%.!KMABCDEFGHIJLNOPQRSTUVWXYZ';
 const CELL = 128, N = 8, INK = 86;
@@ -19,7 +19,7 @@ function make() {
 }
 const vert = `attribute vec3 iP; attribute vec4 iQ; attribute vec4 iC; varying vec2 vUv; varying vec4 vC; uniform float uN;
 void main(){ vUv=(vec2(mod(iQ.w,uN),floor(iQ.w/uN))+vec2(uv.x,1.0-uv.y))/uN; vUv.y=1.0-vUv.y; vC=iC;
- vec4 mvPosition=viewMatrix*vec4(iP,1.0); float bz = mvPosition.z; mvPosition.xy+=iQ.xy+position.xy*iQ.z; ${bendGLSL.replace('mvPosition.z * mvPosition.z', 'bz * bz')} gl_Position=projectionMatrix*mvPosition; }`;
+ vec4 mvPosition=viewMatrix*vec4(iP,1.0); float bz = mvPosition.z; mvPosition.xy+=iQ.xy+position.xy*iQ.z; ${bendLabelGLSL} vC.a *= 1.0 - smoothstep(70.0, 104.0, -bz); gl_Position=projectionMatrix*mvPosition; }`;
 const frag = `uniform sampler2D map; varying vec2 vUv; varying vec4 vC; void main(){ vec4 t=texture2D(map,vUv); if(t.a*vC.a<0.02) discard; gl_FragColor=vec4(t.rgb*vC.rgb,t.a*vC.a);
  #include <colorspace_fragment>
 }`;

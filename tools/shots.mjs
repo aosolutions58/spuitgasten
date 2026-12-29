@@ -30,6 +30,7 @@ zoo('dier2', 34, "M('vogel',0,16);M('vogel',1,19);M('vogel',0,23);M('groot',1.2,
 zoo('dier3', 45, "M('lasser',-1.6,13);M('lasser',1.6,14);M('sneeuwbal',2.2,14); step(80)");
 zoo('bonus', 23, "s.items.push({id:1,k:'kraan',x:0,z:s.z+3,done:false},{id:2,k:'drone',x:0,z:s.z+5,done:false},{id:3,k:'drone',x:1.9,z:s.z+20,done:false},{id:4,k:'kraan',x:-1.9,z:s.z+20,done:false});M('groot',0,26,90000);M('vlam',-2,24);M('vlam',2,24); step(75)");
 jobs.overgang = async () => { const p = await open(S(1)); await adv(p, 'step(40); g.play()'); for (const [i, n] of [10, 16, 16, 30].entries()) { await adv(p, `step(${n})`); await snap(p, 'overgang' + i); } };
+jobs.verte = async () => { const p = await open(S(1)); await adv(p, 'step(40); g.play(1); step(150)'); for (let i = 0; i < 6; i++) { await adv(p, 'step(36)'); await snap(p, 'verte' + i); } };
 jobs.klap = async () => { const p = await open(S(10, U(10))); await adv(p, 'g.play(10); const s=g.sim; s.count=140; s.z=s.pz=s.level.length-6; s.gates=[];s.mobs=[]; s.qi=999; step(300); s.boss.hp=1; step(75)'); await snap(p, 'klap'); };
 const names = want.length ? want : Object.keys(jobs); let i = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (i < names.length) { const n = names[i++]; try { await jobs[n](); } catch (e) { errs.push(n + ': ' + e.message); } } }));
 await b.close(); console.log(errs.length ? 'FOUTEN:\n' + [...new Set(errs)].join('\n').slice(0, 3000) : 'geen consolefouten');

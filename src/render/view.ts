@@ -58,13 +58,13 @@ export class View {
 
   private buildGates() {
     const frameG = M.gateFrame(), wood = M.barricade(), lock = M.padlock(), pl = new THREE.PlaneGeometry(1, 1, 1, 1); pl.translate(0, 0.5, 0);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const root = new THREE.Group(); root.visible = false; const side: GateView['side'] = [];
       for (let s = 0; s < 2; s++) {
         const g = new THREE.Group(); const fm = toy({ rim: 0.3 }); const frame = new THREE.Mesh(frameG, fm); frame.castShadow = true;
         const panel = new THREE.Mesh(pl, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: U.time, uC: { value: new THREE.Color() }, uHit: { value: 0 } },
-          vertexShader: `varying vec2 vU; void main(){ vU=uv; vec4 mvPosition=modelViewMatrix*vec4(position,1.0); ${bendGLSL} gl_Position=projectionMatrix*mvPosition; }`,
-          fragmentShader: `varying vec2 vU; uniform float uTime; uniform vec3 uC; uniform float uHit; void main(){ float st=smoothstep(0.42,0.5,abs(fract((vU.x+vU.y*1.4)*1.6-uTime*0.35)-0.5)*1.0); float ed=smoothstep(0.36,0.5,max(abs(vU.x-0.5),abs(vU.y-0.5))); vec3 c=mix(uC*0.82,uC*1.15+0.1,vU.y); c=mix(c,vec3(1.0),st*0.16+ed*0.25+uHit*0.4); gl_FragColor=vec4(c,0.70+0.2*ed+uHit*0.1);
+          vertexShader: `varying vec2 vU; varying float vF; void main(){ vU=uv; vec4 mvPosition=modelViewMatrix*vec4(position,1.0); vF=1.0-smoothstep(62.0,112.0,-mvPosition.z); ${bendGLSL} gl_Position=projectionMatrix*mvPosition; }`,
+          fragmentShader: `varying vec2 vU; varying float vF; uniform float uTime; uniform vec3 uC; uniform float uHit; void main(){ float st=smoothstep(0.42,0.5,abs(fract((vU.x+vU.y*1.4)*1.6-uTime*0.35)-0.5)*1.0); float ed=smoothstep(0.36,0.5,max(abs(vU.x-0.5),abs(vU.y-0.5))); vec3 c=mix(uC*0.82,uC*1.15+0.1,vU.y); c=mix(c,vec3(1.0),st*0.16+ed*0.25+uHit*0.4); gl_FragColor=vec4(c,(0.70+0.2*ed+uHit*0.1)*vF);
           #include <colorspace_fragment>
           }` })); panel.scale.set(3, 2.35, 1); panel.position.y = 0.1; panel.renderOrder = 3;
         const lg = new THREE.Group(); const w = new THREE.Mesh(wood, this.toyMat); w.castShadow = true; const pk = new THREE.Mesh(lock, this.toyMat); pk.position.set(0, 1.72, 0.32); lg.add(w, pk); lg.position.z = 0.25;
@@ -186,7 +186,7 @@ export class View {
     const c = this.gateColor(d); const fm = s.frame.material as THREE.MeshLambertMaterial; fm.color.set(c); const u = (s.panel.material as THREE.ShaderMaterial).uniforms; u.uC.value.set(c); u.uHit.value = Math.max(g.hit[i] * 0.55, s.gone > 0 ? 0.9 : 0);
     const lock = d.k === 'lock'; s.lock.visible = lock; s.panel.visible = !lock;
     if (lock) { s.lock.rotation.z = g.hit[i] > 0 ? Math.sin(this.t * 60) * 0.02 * g.hit[i] : 0; }
-    if (g.done || g.z - sim.z > 62) return;
+    if (g.done) return;
     const [txt, sub] = this.gateText(d); const z = -g.z + 0.8, bump = 1 + Math.max(-0.2, Math.min(0.45, s.pop * 1.6)), fit = Math.min(1, w / 3) * (txt.length > 4 ? 0.82 : 1);
     if (d.k === 'lock') { this.labels.text(txt, cx, 0.72, z + 0.45, 1.0 * bump * fit, 0xffffff); const [rt, rs] = this.gateText(d.r); this.labels.text((rs ? rs + ' ' : '') + rt, cx, 2.95, z, 0.8 * fit, 0x9ff0ff); }
     else { this.labels.text(txt, cx, sub ? 0.95 : 1.28, z, (sub ? 0.95 : 1.4) * bump * fit, 0xffffff); if (sub) this.labels.text(sub, cx, 1.82, z, 0.78 * fit, 0xfff2b0); }
@@ -228,8 +228,8 @@ export class View {
   private drawMobs(sim: Sim, dt: number, al: number) {
     for (const k in this.mobFx) this.mobFx[k as MobKind].begin();
     for (const m of sim.mobs) {
-      if (m.dead) continue; const d = m.z - sim.z; if (d > 66) continue;
-      let sc = this.mobScale.get(m.id) ?? 0; sc += (1 - sc) * Math.min(1, dt * 9); this.mobScale.set(m.id, sc);
+      if (m.dead) continue; const d = m.z - sim.z; // ver weg meteen op ware grootte: ze komen over de horizon
+      let sc = this.mobScale.get(m.id) ?? (d > 40 ? 1 : 0); sc += (1 - sc) * Math.min(1, dt * 9); this.mobScale.set(m.id, sc);
       const x = lerp(m.px, m.x, al), z = -lerp(m.pz, m.z, al), ph = m.phase + this.t * 7, hit = m.hit * m.hit; let y = 0, rx = 0, rz = 0, s = sc, sx = 1, sy = 1; const ry = THREE.MathUtils.clamp((sim.x - m.x) * 0.12, -0.5, 0.5);
       if (m.k === 'vlam' || m.k === 'olie') { const h = Math.abs(Math.sin(ph)); y = h * 0.16; sy = 0.92 + h * 0.14; sx = 1.05 - h * 0.08; rz = Math.sin(ph) * 0.08; }
       else if (m.k === 'groot') { const h = Math.abs(Math.sin(ph * 0.5)); y = h * 0.1; rz = Math.sin(ph * 0.5) * 0.07; s *= 0.72 + 0.28 * (m.hp / m.max); sy = 0.96 + h * 0.07; }
@@ -241,7 +241,7 @@ export class View {
       if (hit > 0.05 && m.k !== 'vat') { sx *= 1 + hit * 0.12; sy *= 1 - hit * 0.12; }
       this.mobFx[m.k].push(mat(x, y, z, rx, m.k === 'sneeuwbal' || m.k === 'vat' ? 0 : ry, rz, s * sx, s * sy, s * sx), m.phase, m.k === 'sneeuwbal' ? 0 : hit * 0.8, 0);
       const glow = m.k === 'sneeuwbal' || m.k === 'vat' ? 0x15183a : m.k === 'lasser' ? 0x4a9aff : 0xff7a1c; this.decals.push(0, x, z, m.r * 4.2 * s, m.r * 3.6 * s, glow, 0, glow === 0x15183a ? 0.4 : 0.55);
-      if (m.k === 'groot' && d < 40) this.labels.text(fmt(m.hp), x, 2.95 * s, z + 0.6, 0.92 * (1 + hit * 0.18), 0xffffff);
+      if (m.k === 'groot') this.labels.text(fmt(m.hp), x, 2.95 * s, z + 0.6, 0.92 * (1 + hit * 0.18), 0xffffff);
       if (m.k !== 'sneeuwbal' && m.k !== 'vat' && Math.random() < dt * (m.k === 'groot' ? 5 : 1.3)) this.particles.emit('spark', 1, x, 0.9 * s, z, { c: m.k === 'lasser' ? [0x8ae0ff, 0x4a7aff] : FIRE, v: 0.6, up: 2.2, s: 0.06, T: 0.8, g: -1.5, spread: m.r });
     }
   }
@@ -250,7 +250,7 @@ export class View {
     for (const [k, f] of this.bossFx) if (k !== this.bossKey) { f.begin(); f.end(); }
     const f = this.boss; if (!f || !this.bossKey) return; f.begin();
     const big = sim.level.end.t === 'boss', z = sim.boss ? sim.boss.z : sim.level.length + CFG.boss.distance; const d = z - sim.z;
-    if (d < 62 && this.bossDie < 1.15) {
+    if (d < CFG.view + 4 && this.bossDie < 1.15) {
       const hit = sim.boss ? sim.boss.hit : 0; if (this.bossIn > 0) this.bossIn = Math.min(1, this.bossIn + dt * 1.1); this.bossWind = Math.max(0, this.bossWind - dt * 1.7);
       const w = Math.sin(this.bossWind * Math.PI), roar = this.bossIn > 0 && this.bossIn < 1 ? Math.sin(this.bossIn * Math.PI) : 0; let s = 1 + roar * 0.16, y = 0, x = 0, rz = Math.sin(this.t * 1.7) * 0.03; const rage = sim.boss && sim.boss.t > CFG.boss.enrageAfter ? 0.35 : 0;
       let sy = 1 + Math.sin(this.t * 3.4) * 0.022 - hit * 0.022 + w * 0.07;
@@ -278,11 +278,11 @@ export class View {
   render(sim: Sim, al: number, dt: number, real: number) {
     this.t += dt; U.time.value = this.t % 1000; const x = lerp(sim.px, sim.x, al), z = lerp(sim.pz, sim.z, al);
     // strook i ligt op (basis + i); de derde strook ligt aan het begin achter de start
-    const base = Math.floor(Math.max(0, z - 12) / STRIP), far = WORLDS[this.world].far; this.strips.forEach((s, n) => { const i = Math.floor(n / CHUNKS), o = (base + i - (base === 0 && i === 2 ? 3 : 0)) * STRIP, c = o + (n % CHUNKS) * CHUNK; s.position.z = -o; s.visible = c < z + far - 8 && c + CHUNK > z - 12; });
+    const base = Math.floor(Math.max(0, z - 12) / STRIP), far = CFG.view + 6; this.strips.forEach((s, n) => { const i = Math.floor(n / CHUNKS), o = (base + i - (base === 0 && i === 2 ? 3 : 0)) * STRIP, c = o + (n % CHUNKS) * CHUNK; s.position.z = -o; s.visible = c < z + far && c + CHUNK > z - 12; });
     this.labels.begin(); this.over.begin(); this.decals.begin();
     this.drawGates(sim, dt); this.drawMobs(sim, dt, al); this.drawBoss(sim, dt); this.drawZones(sim); for (const k in this.mobFx) this.mobFx[k as MobKind].end();
     this.drawCrew(sim, dt, x, z); this.drawWater(sim, dt, x, z);
-    this.hyd.begin(); for (const it of sim.items) { if (it.z - z > 60) continue; const b = Math.sin(this.t * 4 + it.id) * 0.12; if (it.k === 'kraan') this.hyd.push(mat(it.x, 0.1 + Math.abs(b), -it.z, 0, this.t * 1.4, 0, 1.15)); else this.dro.push(mat(it.x, 1.1 + b, -it.z, 0, this.t * 1.4, 0, 1.2)); this.decals.push(1, it.x, -it.z, 2.3, 2.3, 0xffd23a, 0.3); }
+    this.hyd.begin(); for (const it of sim.items) { const b = Math.sin(this.t * 4 + it.id) * 0.12; if (it.k === 'kraan') this.hyd.push(mat(it.x, 0.1 + Math.abs(b), -it.z, 0, this.t * 1.4, 0, 1.15)); else this.dro.push(mat(it.x, 1.1 + b, -it.z, 0, this.t * 1.4, 0, 1.2)); this.decals.push(1, it.x, -it.z, 2.3, 2.3, 0xffd23a, 0.3); }
     this.hyd.end(); this.dro.end(); this.water.end(); this.decals.end(); this.ambient(dt, z); this.particles.update(dt);
     this.pops = this.pops.filter((p) => (p.t += dt) < p.T); for (const p of this.pops) { const k = p.t / p.T, s = p.size * (k < 0.18 ? 0.4 + (k / 0.18) * 0.85 : k < 0.3 ? 1.25 - ((k - 0.18) / 0.12) * 0.25 : 1); this.over.text(p.s, p.x, p.y + k * 1.5, p.z - (this.mode === 'play' && sim.phase === 'run' ? p.t * CFG.crew.speed * 0.9 : 0), s, p.c, k > 0.7 ? (1 - k) / 0.3 : 1); }
     this.labels.end(); this.over.end();

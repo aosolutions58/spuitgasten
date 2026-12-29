@@ -2,20 +2,22 @@
 export const CFG = {
   step: 1 / 60,
   road: { half: 3.3 },
+  view: 110, // zo ver vooruit staat alles al klaar, ruim achter de horizon
+  pace: { gap: 18, run: 43, wave: 50, minGate: 0.06, maxGate: 0.17 }, // afstand tussen gebeurtenissen (m), looptijd (s), kleine tussenpoorten
   crew: {
     maxVisible: 60,
-    speed: 6.8,
+    speed: 9,
     slot: 0.26, // straalgroei van de formatie
     steer: 38, // hoe strak de ploeg de vinger volgt (1/s)
     maxCount: 99999,
   },
   water: {
     maxStreams: 18,
-    range: 17,
+    range: 18.5,
     rate: 5, // stralen per seconde per persoon
     power: 1, // schade per straal
     aim: 0.22, // kleine mikhulp in breedte
-    gateGain: 0.42, // hoeveel een straal aan een poort toevoegt
+    gateGain: 0.17, // hoeveel een straal aan een poort toevoegt
   },
   gates: { lockPenalty: 0.25, rateBonus: 0.2, powerBonus: 0.25, thickness: 0.3 },
   mobs: {
