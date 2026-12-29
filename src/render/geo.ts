@@ -12,6 +12,7 @@ const col = new THREE.Color(), colB = new THREE.Color(), v = new THREE.Vector3()
 export class Geo {
   /** 1 = zuinig (decor), 2 = normaal */
   detail = 2;
+  private seg(n: number) { return this.detail < 1 ? Math.max(5, Math.ceil(n * 0.62)) : n; }
   private pos: number[] = []; private nor: number[] = []; private col: number[] = []; private g: number[] = []; private idx: number[] = [];
   private org = new THREE.Matrix4(); private hasOrg = false;
   /** Zet de oorsprong voor alles wat hierna komt (voor het neerzetten van decor). */
@@ -35,13 +36,13 @@ export class Geo {
   box(w: number, h: number, d: number, o: Opt, r = 0.06, seg = 2) { return this.add(new RoundedBoxGeometry(w, h, d, this.detail < 2 ? 1 : seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), o); }
   /** Lange stukken krijgen onderverdeling, anders buigen ze niet mee met de horizon. */
   cube(w: number, h: number, d: number, o: Opt) { return this.add(new THREE.BoxGeometry(w, h, d, 1, 1, Math.max(1, Math.round(d / 3))), o); }
-  ball(r: number, o: Opt, a = 12, b = 9) { if (this.detail < 2) { a = Math.ceil(a * 0.8); b = Math.ceil(b * 0.75); } return this.add(new THREE.SphereGeometry(r, a, b), o); }
-  dome(r: number, o: Opt, f = 0.5, a = 14, b = 6) { return this.add(new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, Math.PI * f), o); }
-  cyl(r1: number, r2: number, h: number, o: Opt, a = 12) { return this.add(new THREE.CylinderGeometry(r1, r2, h, a), o); }
+  ball(r: number, o: Opt, a = 12, b = 9) { if (this.detail < 2) { a = Math.ceil(a * 0.8); b = Math.ceil(b * 0.75); } return this.add(new THREE.SphereGeometry(r, this.seg(a), Math.max(4, this.seg(b) - 1)), o); }
+  dome(r: number, o: Opt, f = 0.5, a = 14, b = 6) { return this.add(new THREE.SphereGeometry(r, this.seg(a), this.detail < 1 ? 4 : b, 0, Math.PI * 2, 0, Math.PI * f), o); }
+  cyl(r1: number, r2: number, h: number, o: Opt, a = 12) { return this.add(new THREE.CylinderGeometry(r1, r2, h, this.seg(a)), o); }
   cone(r: number, h: number, o: Opt, a = 10) { return this.add(new THREE.ConeGeometry(r, h, a), o); }
-  caps(r: number, h: number, o: Opt, a = 8) { return this.add(new THREE.CapsuleGeometry(r, h, this.detail < 2 ? 2 : 3, a), o); }
-  torus(r: number, t: number, o: Opt, a = 14, b = 6, arc = Math.PI * 2) { if (this.detail < 2) { a = Math.ceil(a * 0.7); b = 4; } return this.add(new THREE.TorusGeometry(r, t, b, a, arc), o); }
-  tube(pts: V3[], r: number, o: Opt, seg = 14, a = 6) { return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), seg, r, a), o); }
+  caps(r: number, h: number, o: Opt, a = 8) { return this.add(new THREE.CapsuleGeometry(r, h, this.detail < 2 ? 2 : 3, this.seg(a)), o); }
+  torus(r: number, t: number, o: Opt, a = 14, b = 6, arc = Math.PI * 2) { if (this.detail < 2) { a = Math.ceil(a * 0.7); b = 4; } return this.add(new THREE.TorusGeometry(r, t, this.detail < 1 ? 3 : b, a, arc), o); }
+  tube(pts: V3[], r: number, o: Opt, seg = 14, a = 6) { return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), this.seg(seg), r, this.detail < 1 ? 4 : a), o); }
   /** Druppelvormige vlam; de punt wiebelt in de shader. */
   flame(r: number, h: number, o: Opt, a = 10) {
     const N = this.detail < 2 ? 5 : 9;

@@ -12,7 +12,7 @@ const BG = ['linear-gradient(#ff9a7a,#b5529e)', 'linear-gradient(#5cc4ff,#2272c8
 const FL: Record<string, string> = { groen: 'radial-gradient(circle,#5dff8a22 40%,#3dff7a)', blauw: 'radial-gradient(circle,#8ad0ff33 40%,#4aa8ff)', geel: 'radial-gradient(circle,#ffe25a22 40%,#ffd23a)', rood: 'radial-gradient(circle,#ff2a4a00 35%,#ff2a4a)', wit: '#fff' };
 
 export class UI {
-  result = { coins: 0, stars: 0 }; private root = document.getElementById('ui')!; private s: Record<string, HTMLElement> = {}; private bar!: HTMLElement; private hpU!: HTMLElement; private hpS!: HTMLElement; private boss!: HTMLElement; private fl!: HTMLElement; private lastP = -1; private lastH = -1;
+  result = { coins: 0, stars: 0 }; private root = document.getElementById('ui')!; private s: Record<string, HTMLElement> = {}; private bar!: HTMLElement; private hpU!: HTMLElement; private hpS!: HTMLElement; private boss!: HTMLElement; private fl!: HTMLElement; private sluier!: HTMLElement; private lastP = -1; private lastH = -1;
   constructor(private g: Game) {
     const mk = (n: string, cls: string, html: string) => { const d = el(`<div class="scr ${cls}">${html}</div>`); this.root.append(d); this.s[n] = d; return d; };
     this.fl = el('<div class="flash"></div>'); this.root.append(this.fl);
@@ -24,17 +24,26 @@ export class UI {
     mk('map', 'map', `<div class="top"><button class="btn blauw ico" data-a="home" aria-label="${t('a11y.back')}">${I.back}</button><span class="out">${t('map.title')}</span><div class="pill" style="font-size:calc(var(--u)*4.800)"><i>${I.star}</i><span data-s></span></div></div><div class="scroll"></div>`);
     mk('pause', 'dim', `<div class="kaart"><div class="lint out">${t('pause.title')}</div><button class="btn vol" data-a="resume"><span class="out">${t('pause.resume')}</span></button><button class="btn geel half" data-a="again"><span class="out">${t('pause.restart')}</span></button><button class="btn rood half" data-a="home"><span class="out">${t('pause.quit')}</span></button><button class="btn blauw ico" data-a="mute" aria-label="${t('a11y.sound')}"></button></div>`);
     mk('won', 'dim', ''); mk('lost', 'dim', '');
+    this.sluier = el('<div class="sluier"></div>'); this.root.append(this.sluier);
     const p = this.s.play; this.bar = p.querySelector('.bar u')!; this.boss = p.querySelector('.baas')!; this.hpU = p.querySelector('.hp u')!; this.hpS = p.querySelector('.hp s')!;
     this.root.addEventListener('click', (e) => this.click(e)); this.mute();
   }
+  /** Zachte overgang: scherm dicht, zwaar werk uit het zicht, scherm open. */
+  private busy = false;
+  private wipe(f: () => void) {
+    if (this.busy) return; this.busy = true; const s = this.sluier; s.style.transition = `opacity ${CFG.feel.fadeOut}s ease-in`; s.style.opacity = '1';
+    setTimeout(() => { f(); requestAnimationFrame(() => requestAnimationFrame(() => { s.style.transition = `opacity ${CFG.feel.fadeIn}s ease-out`; s.style.opacity = '0'; this.busy = false; })); }, CFG.feel.fadeOut * 1000 + 20);
+  }
   private click(e: Event) {
-    const b = (e.target as HTMLElement).closest('button'); if (!b) return; const g = this.g, a = b.dataset.a; audio.unlock();
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return; const g = this.g, a = b.dataset.a; audio.unlock(); if (this.busy) return;
     if (b.dataset.u) { if (g.buy(b.dataset.u as UpgradeKind)) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } this.home(); return; }
-    if (b.dataset.n) { audio.click(); g.play(+b.dataset.n); return; } if (!a) return; audio.click();
-    if (a === 'play') g.play(); else if (a === 'map') g.openMap(); else if (a === 'home') g.goHome(); else if (a === 'pause') g.pause(); else if (a === 'resume') g.resume(); else if (a === 'again') g.play(g.level); else if (a === 'next') { if (g.level >= g.save.level - 1) g.play(g.save.level); else g.play(g.level + 1); } else if (a === 'mute') { g.toggleMute(); this.mute(); }
+    if (b.dataset.n) { audio.click(); const n = +b.dataset.n; this.wipe(() => g.play(n)); return; } if (!a) return; audio.click();
+    if (a === 'play') g.play(); else if (a === 'map') this.wipe(() => g.openMap()); else if (a === 'home') this.wipe(() => g.goHome()); else if (a === 'pause') g.pause(); else if (a === 'resume') g.resume(); else if (a === 'again') this.wipe(() => g.play(g.level)); else if (a === 'next') this.wipe(() => g.play(Math.min(g.level + 1, g.save.level))); else if (a === 'mute') { g.toggleMute(); this.mute(); }
   }
   private mute() { this.root.querySelectorAll('[data-a=mute]').forEach((b) => (b.innerHTML = this.g.save.muted ? I.mute : I.sound)); }
   show(st: State) {
+    // het startscherm schuift weg terwijl de camera al beweegt
+    const h = this.s.home; if (st === 'play' && h.classList.contains('on') && !this.busy) { h.classList.add('uit'); setTimeout(() => h.classList.remove('uit'), 380); }
     for (const k in this.s) this.s[k].classList.toggle('on', k === st || (k === 'play' && st === 'pause'));
     if (st === 'home') this.home(); if (st === 'map') this.map(); if (st === 'won') this.won(); if (st === 'lost') this.lost();
     if (st === 'play') { this.s.play.querySelector('[data-l]')!.textContent = String(this.g.level); this.lastP = this.lastH = -1; const b = this.g.sim.boss; this.boss.classList.toggle('on', !!b); const e = this.g.sim.level.end.t; this.boss.querySelector('b')!.textContent = e === 'boss' ? t(('boss.' + this.g.sim.level.world) as TextKeyX) : t('boss.mini'); this.hud(); }

@@ -28,13 +28,13 @@ export class View {
   private sun = new THREE.DirectionalLight(); private hemi = new THREE.HemisphereLight();
   private world = -1; private strips: THREE.Mesh[] = []; private stripGeo: (THREE.BufferGeometry[] | null)[] = [null, null, null, null, null];
   private toyMat = toy({ fx: false, rim: 0.12 }); private fxMat = toy({ fx: true, rim: 0.4 });
-  private crew: Fx; private crewSh: Fx; private mobFx: Record<MobKind, Fx>; private boss: Fx | null = null; private bossKey = ''; private bossFx = new Map<string, Fx>();
+  private crew!: Fx; private crewHi: Fx; private crewLo: Fx; private crewSh: Fx; private mobFx: Record<MobKind, Fx>; private boss: Fx | null = null; private bossKey = ''; private bossFx = new Map<string, Fx>();
   private hyd: Fx; private dro: Fx; private balls: Fx; private rollers: Fx; private snowRollers: Fx;
   private labels!: Labels; private over!: Labels; private water = new Water(28); private decals = new Decals(190); private marks = new Decals(12, true);
   private gates: GateView[] = []; private finish: THREE.Mesh;
   private members: Member[] = []; private pops: Pop[] = []; private falls: Fall[] = [];
   private mobScale = new Map<number, number>();
-  private camX = 0; private camPos = new THREE.Vector3(0, 9, 10); private camLook = new THREE.Vector3(); private camBlend = 0; private shake = 0; private punch = 0;
+  private camX = 0; private camPos = new THREE.Vector3(0, 9, 10); private camLook = new THREE.Vector3(); private camBlend = 0; private shake = 0; private intro = 1; private introT = 0; private warmed = new Set<string>(); private wantQ = 2;
   private flashPanel = 0; private countPop = 0; private run = 0; private lean = 0; private bossIn = 0; private bossDie = -1; private bossWind = 0; private cheer = 0; private t = 0; private pr = 1; private maxVis = 60; quality = 3; private sprayT = 0; private snowT = 0;
   onLand: ((k: string) => void) | null = null;
 
@@ -45,7 +45,7 @@ export class View {
     const sc = this.scene; sc.add(this.sun, this.sun.target, this.hemi, this.cam);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); const c = this.sun.shadow.camera; c.left = -7.5; c.right = 7.5; c.top = 17; c.bottom = -8; c.near = 1; c.far = 50; this.sun.shadow.bias = -0.0012; this.sun.shadow.normalBias = 0.03; this.sun.shadow.intensity = 0.55;
     const add = (f: Fx) => { sc.add(f.mesh); return f; };
-    this.crew = add(new Fx(M.firefighter(), this.fxMat, 90, false)); this.crewSh = add(new Fx(M.crewShadow(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 62));
+    this.crewHi = add(new Fx(M.firefighter(2), this.fxMat, 46, false)); this.crewLo = add(new Fx(M.firefighter(0), this.fxMat, 90, false)); this.crew = this.crewHi; this.crewSh = add(new Fx(M.crewShadow(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 62));
     this.mobFx = { vlam: add(new Fx(M.vlam(), this.fxMat, 70)), vonk: add(new Fx(M.vonk(), this.fxMat, 40)), groot: add(new Fx(M.groot(), this.fxMat, 12)), olie: add(new Fx(M.olie(), this.fxMat, 20)), vogel: add(new Fx(M.vogel(), this.fxMat, 20)), lasser: add(new Fx(M.lasser(), this.fxMat, 10)), sneeuwbal: add(new Fx(M.sneeuwbal(), this.fxMat, 10)), vat: add(new Fx(M.vat(), this.fxMat, 14)) };
     this.hyd = add(new Fx(M.hydrant(), this.fxMat, 4)); this.dro = add(new Fx(M.drone(), this.fxMat, 4)); this.balls = add(new Fx(M.fireball(), this.fxMat, 12, false)); this.rollers = add(new Fx(M.roller(), this.fxMat, 8)); this.snowRollers = this.mobFx.sneeuwbal;
     this.particles = new Particles(M.coin(), this.toyMat); sc.add(this.particles.group, this.water.mesh, this.decals.mesh, this.marks.mesh);
@@ -86,12 +86,24 @@ export class View {
   /** Klaarzetten voor een nieuw potje of het startscherm. */
   reset(sim: Sim, mode: Mode) {
     this.mode = mode; this.setWorld(sim.level.world); this.pops = []; this.falls = []; this.particles.clear(); this.mobScale.clear();
-    this.members.forEach((o, i) => { o.x = sim.x + slot(i).x; o.s = i < visible(sim.count) && mode === 'home' ? 1 : 0; o.vs = 0; });
+    this.members.forEach((o, i) => { o.x = sim.x + slot(i).x; o.s = i < visible(sim.count) ? 1 : 0; o.vs = 0; });
     this.gates.forEach((g) => { g.used = false; g.id = -1; g.root.visible = false; });
-    this.bossIn = mode === 'home' ? 1 : 0; this.bossDie = -1; this.bossWind = 0; this.shake = 0; this.cheer = 0; this.camBlend = 0; this.camX = sim.x; this.countPop = 0;
+    this.bossIn = 0; this.introT = mode === 'home' ? 0 : 0.45; this.intro = mode === 'home' ? 0 : this.reduced ? 1 : 0.3; this.applyQuality(); this.bossDie = -1; this.bossWind = 0; this.shake = 0; this.cheer = 0; this.camBlend = 0; this.camX = sim.x; this.countPop = 0;
     const b = sim.level.end.t; this.bossKey = b === 'wave' ? '' : b === 'boss' ? 'b' + sim.level.world : 'm' + sim.level.world; if (this.bossKey) this.ensureBoss(this.bossKey);
-    this.finish.visible = b === 'wave' && mode === 'play'; this.finish.position.set(0, 0, -sim.level.length - 0.5);
-    this.snap = true;
+    this.finish.visible = b === 'wave'; this.finish.position.set(0, 0, -sim.level.length - 0.5);
+    this.snap = true; this.warm(sim.level.world + this.bossKey);
+  }
+  /** Van startscherm naar spel zonder wissel: dezelfde ploeg, de camera zwaait erachter. */
+  begin() { this.mode = 'play'; this.introT = this.reduced ? 1 : 0; this.countPop = 1; }
+  /**
+   * Tekent alles één keer onzichtbaar vooraf, zodat shaders en modellen al klaarstaan.
+   * Het gewone beeld volgt in dezelfde beurt, dus hier is niets van te zien.
+   */
+  private warm(key: string) {
+    if (this.warmed.has(key)) return; this.warmed.add(key); const undo: (() => void)[] = [];
+    this.scene.traverse((o) => { const v = o.visible, c = o.frustumCulled, m = o as THREE.InstancedMesh; undo.push(() => { o.visible = v; o.frustumCulled = c; }); o.visible = true; o.frustumCulled = false; if (m.isInstancedMesh && !m.count) { m.setMatrixAt(0, m4.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; m.count = 1; undo.push(() => { m.count = 0; }); } const ig = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry; if (ig?.isInstancedBufferGeometry && !ig.instanceCount) { ig.instanceCount = 1; undo.push(() => { ig.instanceCount = 0; }); } });
+    // de eerste keer kent de renderer de lampen nog niet bij de schaduwen, daarom dan twee keer
+    for (let k = this.warmed.size > 1 ? 1 : 2; k--;) this.renderer.render(this.scene, this.cam); for (const f of undo) f();
   }
   private snap = true;
   private ensureBoss(k: string) {
@@ -100,11 +112,12 @@ export class View {
   }
 
   resize(w: number, h: number) { this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h, false); this.cam.aspect = w / h; const half = 0.262; this.cam.fov = THREE.MathUtils.clamp((Math.atan(half / this.cam.aspect) * 360) / Math.PI, 52, 68); this.cam.updateProjectionMatrix(); }
-  setQuality(l: number) {
-    this.quality = l; const d = window.devicePixelRatio || 1; this.pr = [Math.min(d, 0.85), Math.min(d, 1.1), Math.min(d, 1.5), Math.min(d, 2)][l];
-    this.sun.castShadow = l >= 1; const ms = l >= 3 ? 1024 : 768; if (this.sun.shadow.mapSize.x !== ms) { this.sun.shadow.mapSize.set(ms, ms); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
-    this.maxVis = l >= 2 ? 60 : l === 1 ? 44 : 30; this.particles.amount = [0.35, 0.6, 0.85, 1][l] * (this.reduced ? 0.6 : 1);
-    this.resize(window.innerWidth, window.innerHeight);
+  /** Tijdens het spelen verandert alleen de scherpte; schaduw en aantallen wisselen pas bij een nieuw potje. */
+  setQuality(l: number, now = true) { this.wantQ = this.quality = l; const d = window.devicePixelRatio || 1; this.pr = [Math.min(d, 0.9), Math.min(d, 1.2), Math.min(d, 1.6), Math.min(d, 2)][l]; if (now) this.applyQuality(); this.resize(window.innerWidth, window.innerHeight); }
+  private applyQuality() {
+    const l = this.wantQ; const was = this.sun.castShadow; const d = window.devicePixelRatio || 1;
+    this.sun.castShadow = l >= 1; if (was !== this.sun.castShadow) this.warmed.clear(); const ms = l >= 3 ? 1024 : 768; if (this.sun.shadow.mapSize.x !== ms) { this.sun.shadow.mapSize.set(ms, ms); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
+    this.maxVis = l >= 2 ? 60 : l === 1 ? 44 : 30; this.particles.amount = [0.35, 0.6, 0.85, 1][l] * (this.reduced ? 0.6 : 1); void d;
   }
   addShake(a: number) { if (!this.reduced) this.shake = Math.min(1, this.shake + a); }
   pop(s: string, x: number, y: number, z: number, c = 0xffffff, size = 0.8, T = 0.95) { if (this.pops.length > 14) this.pops.shift(); const l = this.pops[this.pops.length - 1]; if (l && l.t < 0.45 && size > 0.8 && l.size > 0.8 && Math.abs(l.x - x) < 1.5 && l.y + 1.2 > y) y = l.y + 1.1; this.pops.push({ s, x, y, z, t: 0, T, size, c }); }
@@ -117,7 +130,7 @@ export class View {
         E.emit('bit', 26, ev.x, 1.3, -ev.z, { c: [c, 0xffffff, c], v: 4.5, up: 5, s: 0.17, T: 0.8, g: 13, spread: 1.4, vz: -4 });
         E.emit('spark', 12, ev.x, 1.2, -ev.z, { c: [0xffffff, c], v: 5, up: 3, s: 0.09, T: 0.5, g: 4, spread: 1.2, vz: -5 });
         const d = ev.to - ev.from; const s = ev.g.k === 'rate' ? t('gate.rate') + '!' : ev.g.k === 'power' ? t('gate.power') + '!' : ev.g.k === 'mul' ? '×' + ev.g.v : (d >= 0 ? '+' : '-') + fmt(Math.abs(d));
-        this.pop(s, sim.x, 3.1, -ev.z - 1.4, ev.good ? (ev.g.k === 'add' ? 0x9dff8a : ev.g.k === 'mul' ? 0xa9dcff : 0xffe25a) : 0xff8a8a, 1.35, 1.0); this.countPop = 1; this.punch = this.reduced ? 0 : ev.good ? 0.6 : -0.5; if (!ev.good) this.addShake(0.35);
+        this.pop(s, sim.x, 3.1, -ev.z - 1.4, ev.good ? (ev.g.k === 'add' ? 0x9dff8a : ev.g.k === 'mul' ? 0xa9dcff : 0xffe25a) : 0xff8a8a, 1.35, 1.0); this.countPop = 1; if (!ev.good) this.addShake(0.35);
         if (ev.good) for (let i = 0; i < visible(ev.from); i++) this.members[i].vs += 4; break;
       }
       case 'gatehit': E.emit('drop', 2, ev.x, 0.75, -ev.z + 0.3, { c: WATER, v: 2.4, up: 1.6, s: 0.06, T: 0.3, vz: 2.5 }); break;
@@ -180,27 +193,27 @@ export class View {
   }
 
   private drawCrew(sim: Sim, dt: number, x: number, z: number) {
-    const n = Math.min(this.maxVis, visible(sim.count)); const moving = sim.phase === 'run' || (sim.phase === 'won' && sim.level.end.t === 'wave' && this.cheer < 0.6);
+    const n = Math.min(this.maxVis, visible(sim.count)); const moving = (this.mode === 'play' && sim.phase === 'run') || (sim.phase === 'won' && sim.level.end.t === 'wave' && this.cheer < 0.6);
     const sp = moving ? 1 : Math.min(1, Math.abs(sim.vx) * 0.25); this.run += dt * (6 + 8 * sp); this.lean = lerp(this.lean, THREE.MathUtils.clamp(sim.vx * 0.045, -0.42, 0.42), 1 - Math.exp(-dt * 14));
-    const ch = this.cheer > 0.25; if (this.cheer > 0) this.cheer += dt; this.crew.begin(); this.crewSh.begin();
-    const turn = ch ? Math.min(1, (this.cheer - 0.25) * 3) * Math.PI : 0;
+    const ch = this.cheer > 0.25; if (this.cheer > 0) this.cheer += dt; this.crewHi.begin(); this.crewLo.begin(); this.crew = n <= 14 ? this.crewHi : this.crewLo; this.crewSh.begin(); const home = this.mode === 'home';
+    const turn = ch ? Math.min(1, (this.cheer - 0.25) * 3) * Math.PI : Math.max(0, 1 - this.introT * 2.6) * -2.62;
     for (let i = 0; i < n; i++) {
       const o = this.members[i], sl = slot(i); const back = (1.5 - sl.z) * 0.33; const k = 1 - Math.exp(-dt * Math.max(12, 48 - back * 26)); o.x += (x + sl.x - o.x) * k;
       o.vs += (1 - o.s) * 210 * dt; o.vs *= Math.exp(-dt * 13); o.s += o.vs * dt; const s = Math.max(0.01, o.s);
-      const ph = this.run + o.ph, hop = ch ? Math.abs(Math.sin(this.cheer * 7 + o.ph)) * 0.42 : Math.abs(Math.sin(ph)) * 0.075 * sp, idle = Math.sin(this.t * 3 + o.ph) * 0.012;
-      const zz = -(z + sl.z); this.crew.push(mat(o.x, hop, zz, moving ? -0.09 : 0, -this.lean * 0.9 + turn, -this.lean, s, s * (1 + idle), s), ph, 0, ch ? 0.35 : 0.15 + 0.8 * sp);
+      const ph = this.run + o.ph, hop = ch ? Math.abs(Math.sin(this.cheer * 7 + o.ph)) * 0.42 : home ? Math.max(0, Math.sin(this.t * 4.6 + i * 1.3) - 0.35) * 0.13 : Math.abs(Math.sin(ph)) * 0.075 * sp, idle = Math.sin(this.t * 3 + o.ph) * 0.012;
+      const zz = -(z + sl.z); this.crew.push(mat(o.x, hop, zz, moving ? -0.09 : 0, -this.lean * 0.9 + turn, -this.lean, s, s * (1 + idle), s), ph, 0, ch ? 0.35 : home ? 0.06 : 0.15 + 0.8 * sp);
       this.crewSh.push(m4);
       this.decals.push(0, o.x, zz + 0.05, 0.85 * s, 0.75 * s, 0x15183a, 0, 0.42);
     }
     for (let i = n; i < this.members.length; i++) { const o = this.members[i]; o.s = 0; o.vs = 0; o.x = x + slot(i).x; }
     this.falls = this.falls.filter((f) => f.t < 0.85);
     for (const f of this.falls) { f.t += dt; f.vy -= 17 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.r += f.vr * dt; if (f.y < 0.1 && f.vy < 0) { f.y = 0.1; f.vy *= -0.35; f.vr *= 0.5; } const s = f.t > 0.5 ? Math.max(0.01, (0.85 - f.t) / 0.35) : 1; this.crew.push(mat(f.x, f.y, f.z, f.r, f.r * 0.4, f.r * 0.7, s), 0, Math.max(0, 0.5 - f.t * 2), 0.8); }
-    this.crew.end(); this.crewSh.end();
-    if (this.mode === 'play' && sim.count > 0 && !ch) { this.countPop = Math.max(0, this.countPop - dt * 3.2); const s = 1 + Math.sin(this.countPop * Math.PI) * 0.4; this.over.text(fmt(sim.count), x, 2.05, -z, 0.92 * s, 0xffffff, 1, 0); }
+    this.crewHi.end(); this.crewLo.end(); this.crewSh.end();
+    if (this.mode === 'play' && sim.count > 0 && !ch) { this.countPop = Math.max(0, this.countPop - dt * 3.2); const s = (1 + Math.sin(this.countPop * Math.PI) * 0.4) * Math.min(1, Math.max(0, this.introT * 2.6 - 1)); if (s > 0) this.over.text(fmt(sim.count), x, 2.05, -z, 0.92 * s, 0xffffff, 1, 0); }
   }
 
   private drawWater(sim: Sim, dt: number, x: number, z: number) {
-    this.water.begin(); this.sprayT += dt; const on = sim.phase === 'run' || sim.phase === 'boss'; const hyd = sim.hydrant > 0; const w = (0.062 + Math.min(0.05, sim.count * 0.0006)) * (hyd ? 2.0 : 1);
+    this.water.begin(); this.sprayT += dt; const on = (sim.phase === 'run' || sim.phase === 'boss') && this.mode === 'play' && this.introT > 0.25; const hyd = sim.hydrant > 0; const w = (0.062 + Math.min(0.05, sim.count * 0.0006)) * (hyd ? 2.0 : 1);
     if (on) for (let i = 0; i < sim.nStreams; i++) {
       const s = sim.streams[i]; if (!s.on) continue; const vis = visible(sim.count), idx = Math.min(Math.floor((i * vis) / sim.nStreams), this.maxVis - 1), mx = this.members[idx]; const len = Math.max(0.6, s.len + 0.1), bend = THREE.MathUtils.clamp(-sim.vx * 0.075, -1.3, 1.3) * Math.min(1, len / 10);
       const free = s.kind === 0; this.water.push(mx.x, 0.62, -(z + s.oz) - 0.62, len, free ? 0.1 : s.kind === 1 ? 0.6 : 0.85, w, bend, free ? 0.55 : 0.2, 0, i * 1.7);
@@ -279,15 +292,21 @@ export class View {
   }
   private camera(sim: Sim, x: number, z: number, dt: number) {
     this.camX = lerp(this.camX, x * 0.32, 1 - Math.exp(-dt * 7)); const boss = sim.boss ? 1 : 0; this.camBlend = lerp(this.camBlend, boss, 1 - Math.exp(-dt * 2.4));
-    let px: number, py: number, pz: number, lx: number, ly: number, lz: number, k = 1 - Math.exp(-dt * 16); const b = this.camBlend; const tall = Math.min(1.1, Math.max(0.94, 0.47 / this.cam.aspect));
-    if (this.mode === 'home') { const a = Math.sin(this.t * 0.25) * 0.16; px = 2.5 + a * 5; py = 4.1; pz = -z + 9.5; lx = -0.1; ly = this.cam.aspect < 0.7 ? 0.25 : -1.5; lz = -z - 5; }
-    else if (this.cheer > 0.5 && sim.level.end.t === 'wave') { px = this.camX; py = 6; pz = -z + 7.5; lx = this.camX; ly = 0.4; lz = -z - 2; k = 1 - Math.exp(-dt * 3); }
+    let px = 0, py = 0, pz = 0, lx = 0, ly = 0, lz = 0, k = 1 - Math.exp(-dt * 16); const b = this.camBlend; const tall = Math.min(1.1, Math.max(0.94, 0.47 / this.cam.aspect));
+    if (this.cheer > 0.5 && sim.level.end.t === 'wave') { px = this.camX; py = 6; pz = -z + 7.5; lx = this.camX; ly = 0.4; lz = -z - 2; k = 1 - Math.exp(-dt * 3); }
     else { px = this.camX; py = lerp(9.6, 9.2, b) * tall; pz = -z + lerp(9.3, 9.9, b) * tall; lx = this.camX * 0.85; ly = lerp(0, 1.4, b); lz = -z - lerp(6.6, 7.4, b); }
+    // startscherm: dichtbij, schuin achter de ploeg; bij het begin zwaait de camera vloeiend naar de speelstand
+    if (this.mode === 'play') this.introT = Math.min(1, this.introT + dt / CFG.feel.intro); this.intro = this.introT * this.introT * (3 - 2 * this.introT);
+    if (this.intro < 1) {
+      const i = this.intro, a = this.t * 0.35, wide = this.cam.aspect > 0.7 ? 0.25 : 0; const far = 1 + Math.min(1.1, (visible(sim.count) - 1) * 0.045) + wide;
+      px = lerp(x + (1.75 + Math.sin(a) * 0.22) * far, px, i); py = lerp((1.75 + Math.sin(a * 1.3) * 0.08) * far, py, i); pz = lerp(-z + 4.0 * far, pz, i);
+      lx = lerp(x - 0.42, lx, i); ly = lerp(this.cam.aspect > 0.7 ? 0.35 : 0.62, ly, i); lz = lerp(-z - 1.2, lz, i); k = this.introT > 0 ? 1 - Math.exp(-dt * 24) : k;
+    }
     if (this.snap) { k = 1; this.snap = false; }
     // z volgt de ploeg direct; de rest wordt gladgestreken
     const rz = pz + z; this.camPos.x = lerp(this.camPos.x, px, k); this.camPos.y = lerp(this.camPos.y, py, k); this.camPos.z = lerp(this.camPos.z, rz, k); this.camLook.x = lerp(this.camLook.x, lx, k); this.camLook.y = lerp(this.camLook.y, ly, k); this.camLook.z = lerp(this.camLook.z, lz + z, k);
-    this.shake = Math.max(0, this.shake - dt * 2.3); this.punch = lerp(this.punch, 0, 1 - Math.exp(-dt * 7)); const s = this.shake * this.shake * 0.42, T = this.t * 47;
-    this.cam.position.set(this.camPos.x + Math.sin(T) * s, this.camPos.y + Math.sin(T * 1.3 + 1) * s, -z + this.camPos.z - this.punch); this.cam.lookAt(this.camLook.x, this.camLook.y, -z + this.camLook.z); this.cam.rotateZ(Math.sin(T * 0.9) * s * 0.05);
+    this.shake = Math.max(0, this.shake - dt * 2.3); const s = this.shake * this.shake * 0.42, T = this.t * 47;
+    this.cam.position.set(this.camPos.x + Math.sin(T) * s, this.camPos.y + Math.sin(T * 1.3 + 1) * s, -z + this.camPos.z); this.cam.lookAt(this.camLook.x, this.camLook.y, -z + this.camLook.z); this.cam.rotateZ(Math.sin(T * 0.9) * s * 0.05);
   }
   /** Schermbreedte in wereldeenheden ter hoogte van de ploeg, voor het sturen. */
   worldWidth() { return 2 * Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect * 13.4; }

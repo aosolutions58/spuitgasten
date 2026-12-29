@@ -52,8 +52,8 @@ export const CFG = {
   coins: { base: 42, perLevel: 7, boss: 1.6, star: 0.15, lose: 0.35, replay: 0.4 },
   /** Na een paar verliespartijen op hetzelfde level krijgt de speler ongemerkt wat hulp. */
   mercy: { after: 2, per: 0.1, max: 0.5 },
-  feel: { hitstop: 0.05, hitstopBig: 0.1, slowmo: 0.28, slowmoTime: 1.5 },
-  quality: { slowMs: 21, fastMs: 14, window: 1.6 },
+  feel: { hitstopBig: 0.08, intro: 0.95, fadeOut: 0.14, fadeIn: 0.24, slowmo: 0.28, slowmoTime: 1.5 },
+  quality: { slowMs: 20, window: 2 },
 };
 export type UpgradeKind = 'crew' | 'power' | 'rate';
 export const upgradeCost = (k: UpgradeKind, lvl: number) => Math.round((CFG.upgrades[k].base * Math.pow(CFG.upgrades[k].grow, lvl)) / 5) * 5;

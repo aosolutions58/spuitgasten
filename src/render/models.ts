@@ -2,8 +2,9 @@
 import { Geo, PART } from './geo';
 
 const R = Math.PI;
-export function firefighter() {
-  const g = new Geo(); g.detail = 1; const coat = 0x2c3f8f, coat2 = 0x3a52b4, refl = 0xe9ff5c, red = 0xf02f2f, yel = 0xffc524, dark = 0x1c2140, skin = 0xffc79a;
+/** detail 2 = van dichtbij (startscherm, kleine ploeg), 0 = grote ploeg */
+export function firefighter(detail = 2) {
+  const g = new Geo(); g.detail = detail; const coat = 0x2c3f8f, coat2 = 0x3a52b4, refl = 0xe9ff5c, red = 0xf02f2f, yel = 0xffc524, dark = 0x1c2140, skin = 0xffc79a;
   for (const [s, part] of [[-1, PART.legL], [1, PART.legR]] as const) {
     g.caps(0.105, 0.2, { p: [s * 0.13, 0.27, 0], c: coat, part, pivot: 0.42 });
     g.cyl(0.118, 0.118, 0.05, { p: [s * 0.13, 0.24, 0], c: refl, glow: 0.55, part, pivot: 0.42 }, 8);
@@ -20,12 +21,12 @@ export function firefighter() {
   g.ball(0.19, { p: [0, 0.99, -0.02], c: skin }, 12, 8);
   g.dome(0.245, { p: [0, 1.02, 0], c: red, c2: 0xff5a4a, s: [1, 1.05, 1.08] }, 0.5, 14, 6);
   g.cyl(0.25, 0.3, 0.05, { p: [0, 1.02, 0.03], s: [1, 1, 1.2], c: 0xd62424 }, 14);
-  g.torus(0.25, 0.034, { p: [0, 1.03, 0], r: [0, R / 2, 0], s: [1.06, 1.04, 1], c: 0xffd84a }, 14, 5, R);
+  g.torus(0.25, 0.034, { p: [0, 1.03, 0], r: [0, R / 2, R * 0.16], s: [1.05, 1.05, 1], c: 0xffd84a }, 14, 5, R * 0.68);
   g.torus(0.245, 0.018, { p: [0, 1.075, 0], r: [R / 2, 0, 0], s: [1.01, 1.09, 1], c: 0xffffff, glow: 0.5 }, 14, 4);
   g.cyl(0.075, 0.075, 0.03, { p: [0, 1.14, -0.235], r: [R / 2 - 0.35, 0, 0], c: 0xffd84a, glow: 0.3 }, 8);
   // gezicht (te zien bij winst)
-  for (const s of [-1, 1]) g.ball(0.032, { p: [s * 0.075, 0.98, -0.2], s: [1, 1.35, 0.6], c: 0x2a1a1a }, 6, 5);
-  g.torus(0.05, 0.012, { p: [0, 0.915, -0.195], r: [0.1, 0, R], c: 0x7a2a22 }, 8, 4, R);
+  for (const s of [-1, 1]) g.ball(0.032, { p: [s * 0.075, 0.955, -0.2], s: [1, 1.35, 0.6], c: 0x2a1a1a }, 6, 5);
+  g.torus(0.05, 0.012, { p: [0, 0.9, -0.19], r: [0.1, 0, R], c: 0x7a2a22 }, 8, 4, R);
   // armen, handschoenen en spuitmond
   for (const s of [-1, 1]) {
     g.caps(0.072, 0.22, { p: [s * 0.235, 0.64, -0.14], r: [-1.15, 0, s * -0.42], c: coat2 }, 7);

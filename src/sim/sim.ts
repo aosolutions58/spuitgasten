@@ -52,6 +52,11 @@ export class Sim {
   get progress() { return Math.min(1, this.z / this.level.length); }
   get dps() { return this.count * this.power * this.rate * (this.hydrant > 0 ? CFG.items.hydrantMul : 1); }
 
+  /** Zet de sterkte van de ploeg (startscherm: upgrades werken meteen door). */
+  setStats(s: RunStats) { this.count = this.peak = s.crew; this.power = CFG.water.power * s.power; this.rate = CFG.water.rate * s.rate; }
+  /** Zet klaar wat al in beeld is, zonder dat het spel begint. */
+  prepare() { this.spawn(); }
+
   steer(x: number) { this.targetX = Math.max(-CFG.road.half, Math.min(CFG.road.half, x)); }
 
   step() {
@@ -92,9 +97,10 @@ export class Sim {
       else if (q.t === 'mob') this.addMob(q.k, q.x, q.z, q.hp, q.dmg);
       else this.items.push({ id: this.nid++, k: q.k, x: q.x, z: q.z, done: false });
     }
-    this.gates = this.gates.filter((g) => g.z > this.z - 9);
-    this.mobs = this.mobs.filter((m) => !m.dead && m.z > this.z - 7);
-    this.items = this.items.filter((m) => !m.done && m.z > this.z - 7);
+    // alleen opruimen als er iets weg moet: scheelt geheugenrommel en dus haperingen
+    if (this.gates.some((g) => g.z <= this.z - 9)) this.gates = this.gates.filter((g) => g.z > this.z - 9);
+    if (this.mobs.some((m) => m.dead || m.z <= this.z - 7)) this.mobs = this.mobs.filter((m) => !m.dead && m.z > this.z - 7);
+    if (this.items.some((m) => m.done || m.z <= this.z - 7)) this.items = this.items.filter((m) => !m.done && m.z > this.z - 7);
   }
 
   private addMob(k: MobKind, x: number, z: number, hp: number, dmg: number) {
@@ -233,8 +239,9 @@ export class Sim {
     }
   }
 
-  private target(x: number, z0: number): { d: number; m?: Mob; g?: Gate; side?: 0 | 1; boss?: boolean } {
-    let best = CFG.water.range; const res: { d: number; m?: Mob; g?: Gate; side?: 0 | 1; boss?: boolean } = { d: best };
+  private hitRes: { d: number; m?: Mob; g?: Gate; side?: 0 | 1; boss?: boolean } = { d: 0 };
+  private target(x: number, z0: number) {
+    let best = CFG.water.range; const res = this.hitRes; res.d = best; res.m = res.g = res.side = res.boss = undefined;
     for (const m of this.mobs) {
       if (m.dead || m.k === 'sneeuwbal') continue;
       const d = m.z - z0 - m.r * 0.6;
