@@ -1,11 +1,11 @@
-/** Al het geluid wordt ter plekke gemaakt met Web Audio; er zijn geen geluidsbestanden. */
+/** Geluidseffecten worden ter plekke gemaakt met Web Audio; de muziek komt uit public/muziek (gemaakt door tools/muziek.py). */
 let ctx: AudioContext | null = null, master: GainNode, music: GainNode, sfx: GainNode, waterG: GainNode, hissG: GainNode, noise: AudioBuffer;
-let muted = false, playing = false, step = 0, next = 0, world = 1, intense = 0, timer = 0, calm = false;
+let muted = false, nummer: Nummer | null = null, zwaar = false;
 const f = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 function init() {
   if (ctx) return; const C = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!C) return;
   ctx = new C(); const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(comp);
-  music = ctx.createGain(); music.gain.value = 0.34; music.connect(master); sfx = ctx.createGain(); sfx.gain.value = 0.75; sfx.connect(master);
+  music = ctx.createGain(); music.gain.value = VOL; music.connect(master); sfx = ctx.createGain(); sfx.gain.value = 0.75; sfx.connect(master);
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const loop = (type: BiquadFilterType, fr: number, q: number) => { const s = ctx!.createBufferSource(); s.buffer = noise; s.loop = true; const b = ctx!.createBiquadFilter(); b.type = type; b.frequency.value = fr; b.Q.value = q; const g = ctx!.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(sfx); s.start(); return g; };
   waterG = loop('bandpass', 1500, 0.6); hissG = loop('highpass', 4200, 0.4);
@@ -23,34 +23,42 @@ function synth(freq: number, t0: number, dur: number, vol: number, cut: number, 
   g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.008); g.gain.setValueAtTime(vol, t0 + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); b.connect(g).connect(out);
   for (const d of wide ? [-wide, wide] : [0]) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.detune.value = d; o.connect(b); o.start(t0); o.stop(t0 + dur + 0.02); }
 }
-/* Stoere actiemuziek in mineur: stuwende bas, strakke drums, kort gitaarachtig akkoord en af en toe een thema.
-   Bouwt op tijdens het level; bij een baas sneller en voller, op het startscherm alleen bas en akkoorden. */
-const PROG = [[0, -4, 3, -2], [0, 0, -4, -2], [0, 3, -2, -4], [0, -2, -4, -5], [0, -4, -2, 1]], KEY = [45, 43, 47, 42, 40], BPM = [132, 134, 130, 138, 136];
-const BAS = [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1], RIF = [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0];
-const THEMA = [12, , , , , , 15, , 14, , , 10, , , , , 12, , , , , , 7, , 10, , , , , , , ,];
-function schedule() {
-  if (!ctx || !playing || ctx.state !== 'running') return; const spb = 60 / ((BPM[world - 1] ?? 132) + intense * 12) / 4; if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
-  while (next < ctx.currentTime + 0.25) {
-    const e = step % 16, bar = Math.floor(step / 16), root = KEY[world - 1] + PROG[world - 1][bar % 4], t = next, vol = calm ? 0 : 1, vol8 = bar % 8 === 7 && e >= 12, open = 500 + 260 * (bar % 4) + intense * 500;
-    if (calm ? e % 4 === 0 : BAS[e]) synth(f(root - 12 + (!calm && e === 11 ? 12 : 0)), t, spb * (calm ? 3.4 : 0.95), 0.34, open, 'sawtooth', music, 0);
-    if (calm ? e === 0 : RIF[e] && bar % 8 > 1) for (const n of [0, 7, 12]) synth(f(root + 12 + n), t, spb * (calm ? 15 : 1.5), calm ? 0.055 : 0.075, calm ? 700 : 1500 + open);
-    if (vol) {
-      if (e % 4 === 0 || (intense && e === 14)) { tone(150, t, 0.16, 0.8, 'sine', 40, music); burst(t, 0.02, 0.18, 3000, 'highpass', undefined, music); }
-      if (e === 4 || e === 12 || vol8) { burst(t, 0.15, vol8 ? 0.22 : 0.34, 1500, 'bandpass', 900, music); tone(190, t, 0.09, 0.22, 'triangle', 120, music); }
-      burst(t, e % 4 === 2 ? 0.09 : 0.03, e % 4 === 2 ? 0.13 : 0.06, 8000, 'highpass', undefined, music);
-      const m = THEMA[step % 32]; if (m !== undefined && (intense || bar % 8 > 3)) synth(f(KEY[world - 1] + 12 + m), t, spb * 5, 0.13, 2400, 'sawtooth', music, 9);
-    }
-    next += spb; step++;
+/* Muziek: eigen nummers uit tools/muziek.py. Elk bestand heeft MARGE seconden extra voor en na de lus. */
+const MARGE = 0.25, VOL = 0.42, lus = (bpm: number, maten: number) => (maten * 240) / bpm;
+const LUS = { start: lus(92, 8), straat: lus(122, 16), nacht: lus(146, 16), turbo: lus(134, 16) };
+export type Nummer = keyof typeof LUS;
+/** Elk level een ander nummer */
+export const nummerVan = (level: number): Nummer => (['straat', 'nacht', 'turbo'] as const)[(level - 1) % 3];
+const buffers = new Map<string, Promise<AudioBuffer | null>>();
+let want = '', nu: { key: string; name: Nummer; src: AudioBufferSourceNode; g: GainNode; t0: number } | null = null;
+function laad(key: string) {
+  let p = buffers.get(key);
+  if (!p) {
+    p = fetch(`${import.meta.env.BASE_URL}muziek/${key}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(key)))).then((d) => new Promise<AudioBuffer>((ja, nee) => { void ctx!.decodeAudioData(d, ja, nee)?.catch?.(nee); })).catch(() => { buffers.delete(key); return null; });
+    buffers.set(key, p);
   }
+  return p;
+}
+function stil(T: number) { if (!ctx || !nu) return; const { src, g } = nu, t = ctx.currentTime; nu = null; g.gain.setTargetAtTime(0, t, T / 3); src.stop(t + T * 1.5); }
+async function speel(name: Nummer, hard: boolean) {
+  const key = name + (hard ? '-baas' : ''); want = key; if (!ctx || nu?.key === key) return;
+  const buf = await laad(key); if (!buf || !ctx || want !== key || nu?.key === key) return;
+  // Zelfde nummer, zwaardere versie: precies op dezelfde plek verder
+  const L = LUS[name], t = ctx.currentTime + 0.02, at = nu?.name === name ? (((t - nu.t0) % L) + L) % L : 0, T = nu ? (nu.name === name ? 0.25 : 0.5) : 0.05; stil(T);
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.loop = true; src.loopStart = MARGE; src.loopEnd = MARGE + L; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + T);
+  src.connect(g).connect(music); src.start(t, MARGE + at); nu = { key, name, src, g, t0: t - at };
 }
 let lastHit = 0;
 const now = () => ctx!.currentTime; const ok = () => !!ctx && !muted && ctx.state === 'running';
 export const audio = {
-  unlock() { init(); if (ctx && ctx.state !== 'running' && !document.hidden) void ctx.resume(); },
+  unlock() { const eerst = !ctx; init(); if (eerst && ctx && nummer) void speel(nummer, zwaar); if (ctx && ctx.state !== 'running' && !document.hidden) void ctx.resume(); },
   setMuted(m: boolean) { muted = m; if (ctx) master.gain.setTargetAtTime(m ? 0 : 0.8, ctx.currentTime, 0.02); },
   suspend() { if (ctx?.state === 'running') void ctx.suspend(); }, resume() { if (ctx && ctx.state !== 'running') void ctx.resume(); },
-  music(on: boolean, w = world, hard = false, rustig = false) { world = w; if (calm !== rustig) step = 0; calm = rustig; intense = hard ? 1 : 0; if (on && !playing) { playing = true; step = 0; next = 0; clearInterval(timer); timer = window.setInterval(schedule, 60); } if (!on) { playing = false; clearInterval(timer); } },
-  duck(v: number) { if (ctx) music.gain.setTargetAtTime(0.34 * v, ctx.currentTime, 0.15); },
+  /** Speelt een nummer; hard = de zwaardere versie voor een baas. null = stoppen. */
+  music(name: Nummer | null, hard = false) { nummer = name; zwaar = hard; if (name) void speel(name, hard); else { want = ''; stil(0.4); } },
+  /** Zet nummers vast klaar en ruimt andere op, want uitgepakte muziek kost veel geheugen. */
+  prepare(...keys: string[]) { if (!ctx) return; for (const k of buffers.keys()) if (!keys.includes(k)) buffers.delete(k); for (const k of keys) void laad(k); },
+  duck(v: number) { if (ctx) music.gain.setTargetAtTime(VOL * v, ctx.currentTime, 0.15); },
   water(level: number, hiss: number) { if (!ctx) return; waterG.gain.setTargetAtTime(level * 0.11, ctx.currentTime, 0.06); hissG.gain.setTargetAtTime(hiss * 0.045, ctx.currentTime, 0.05); },
   click() { if (ok()) { tone(520, now(), 0.07, 0.3, 'triangle', 760); } },
   good(up = 0) { if (!ok()) return; const t = now(), r = 57 + Math.min(7, up); [0, 7, 12].forEach((n, i) => synth(f(r + n), t + i * 0.03, 0.34, 0.2, 2600, 'sawtooth', sfx)); tone(110, t, 0.16, 0.35, 'sine', 55); burst(t, 0.18, 0.12, 4000, 'highpass'); },

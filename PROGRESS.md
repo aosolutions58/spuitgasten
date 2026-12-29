@@ -30,3 +30,9 @@
 - Decor, lucht en mist minder fel (`CALM` en `zacht()` in `worlds.ts`); de ploeg weer helemaal rood.
 - Nieuwe actiemuziek in mineur en steviger geluidseffecten (`audio.ts`), nagemeten met `node tools/geluid.mjs`.
 - Eindeloze levels iets lichter door het hogere tempo; botcampagne tot level 80 in orde.
+
+## Echte muzieknummers
+
+- `tools/muziek.py` (Python met numpy, plus ffmpeg) maakt eigen nummers: `start`, `straat` (funk), `nacht` (trap) en `turbo` (elektro), de laatste drie ook als zwaardere `-baas`-versie. Uitvoer in `public/muziek`, samen 2,7 MB, ook offline.
+- Elk level een ander nummer (`nummerVan` in `audio.ts`); bij een baas loopt het nummer in de maat over in de zware versie.
+- Mix afgesteld op telefoonspeakers; sterkte na te meten met `node tools/geluid.mjs`.
