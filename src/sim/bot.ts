@@ -5,6 +5,10 @@ import { applyGate, crewRadius, Sim } from './sim';
 import type { Gate, GateDef, LevelDef, RunStats } from './types';
 
 export type Skill = 'goed' | 'slordig';
+/** Iemand die nooit stuurt en op plek x blijft staan: mag geen level kunnen winnen. */
+export function idle(level: LevelDef, stats: RunStats, x: number, seed = 1) {
+  const sim = new Sim(level, stats, seed); while (sim.phase !== 'won' && sim.phase !== 'lost' && sim.time < 200) { sim.steer(x); sim.step(); sim.events.length = 0; } return sim.phase === 'won';
+}
 const P = { goed: { react: 0.24, wrong: 0.05, dodge: 0.88, noise: 0.18, aim: 0.95 }, slordig: { react: 0.6, wrong: 0.38, dodge: 0.3, noise: 0.7, aim: 0.5 } };
 
 export function play(level: LevelDef, stats: RunStats, skill: Skill, seed: number, maxTime = 200) {
