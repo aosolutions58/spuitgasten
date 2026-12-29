@@ -40,6 +40,13 @@ export function toy(opts: { fx?: boolean; rim?: number; transparent?: boolean } 
         transformed.y = aG.z + (position.y - aG.z) * (1.0 + 0.9 * vHit + aFx.w);
       } else if (part > 6.5 && part < 7.5) {
         transformed.y += sin(uTime * 13.0 + ph) * abs(position.x) * 0.75;
+      } else if (part > 8.5 && part < 9.5) {
+        vec3 hc = aFx.w > 1.5 ? vec3(0.95, 0.96, 1.0) : aFx.w > 0.5 ? vec3(1.0, 0.62, 0.02) : vColor.rgb; vColor.rgb = mix(vColor.rgb, hc * (0.72 + 0.28 * smoothstep(1.0, 1.25, position.y)), step(0.5, aFx.w));
+      } else if (part > 9.5) {
+        vColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.3, 0.24), step(0.2, fract(aFx.w)) * 0.85);
+      } else if (part > 2.5 && part < 3.5) {
+        float an3 = sin(uTime * 9.0 + ph) * 0.28 * sign(position.x); vec2 d3 = vec2(position.x - sign(position.x) * 0.2, position.y - aG.z);
+        transformed.x = sign(position.x) * 0.2 + d3.x * cos(an3) - d3.y * sin(an3); transformed.y = aG.z + d3.x * sin(an3) + d3.y * cos(an3);
       } else if (part > 7.5) {
         float a8 = uTime * 40.0; float cx = aG.z; float sgn = sign(position.x);
         vec2 d = vec2(position.x - sgn * cx, position.z); transformed.x = sgn * cx + d.x * cos(a8) - d.y * sin(a8); transformed.z = d.x * sin(a8) + d.y * cos(a8);

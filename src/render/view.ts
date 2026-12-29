@@ -2,18 +2,19 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { t } from '../i18n';
-import { slot, visible, type Sim } from '../sim/sim';
+import { slot, solid, visible, type Sim } from '../sim/sim';
 import type { Gate, GateDef, MobKind, SimEvent, Zone } from '../sim/types';
 import { bendGLSL, Fx, gradientTexture, toy, U } from './materials';
 import { fmt, Labels } from './labels';
 import * as M from './models';
 import { Particles } from './particles';
 import { Decals, Water } from './water';
-import { buildStrip, CHUNK, CHUNKS, STRIP, WORLDS } from './worlds';
+import { buildStrip, CHUNK, CHUNKS, moodOf, sfeer, STRIP, type Sfeer } from './worlds';
 
 const FIRE = [0xffd83a, 0xff8a1c, 0xff4a1e], CONF = [0xff4a5e, 0xffd23a, 0x35d06a, 0x2fb8ff, 0xb06aff, 0xffffff], WATER = [0x35d0ff, 0x8cecff, 0xdffaff], WOOD = [0xc98544, 0xa9672f, 0xe0aa72];
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const mat = (x: number, y: number, z: number, rx: number, ry: number, rz: number, sx: number, sy = sx, sz = sx) => m4.compose(P.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), S.set(sx, sy, sz));
+const clampA = (v: number) => Math.max(-3, Math.min(3, v));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 interface GateView { id: number; root: THREE.Group; side: { g: THREE.Group; frame: THREE.Mesh; panel: THREE.Mesh; lock: THREE.Group; pop: number; vel: number; gone: number }[]; used: boolean }
@@ -26,16 +27,16 @@ export class View {
   renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(56, 0.5, 0.5, 150);
   particles: Particles; reduced = false; mode: Mode = 'home';
   private sun = new THREE.DirectionalLight(); private hemi = new THREE.HemisphereLight();
-  private world = -1; private strips: THREE.Mesh[] = []; private stripGeo: (THREE.BufferGeometry[] | null)[] = [null, null, null, null, null];
+  private world = -1; private mood = -1; private lucht!: Sfeer; private bogen: THREE.Mesh[] = []; private boogGeo: (THREE.BufferGeometry | null)[] = [null, null, null, null, null]; private far: (THREE.BufferGeometry[] | null)[] = [null, null, null, null, null]; private skies = new Map<string, THREE.Texture>(); private strips: THREE.Mesh[] = []; private stripGeo: (THREE.BufferGeometry[] | null)[] = [null, null, null, null, null];
   private toyMat = toy({ fx: false, rim: 0.12 }); private fxMat = toy({ fx: true, rim: 0.4 });
-  private crew!: Fx; private crewHi: Fx; private crewLo: Fx; private crewSh: Fx; private mobFx: Record<MobKind, Fx>; private boss: Fx | null = null; private bossKey = ''; private bossFx = new Map<string, Fx>();
+  private crew!: Fx; private crewHi: Fx; private crewLo: Fx; private crewSh: Fx; private mobFx: Record<MobKind, Fx>; private weg: { blok: Fx; schuif: Fx }[] = []; private folk: Fx[] = []; private munt: Fx; private saved: { x: number; z: number; t: number; k: number }[] = []; private boss: Fx | null = null; private bossKey = ''; private bossFx = new Map<string, Fx>();
   private hyd: Fx; private dro: Fx; private balls: Fx; private rollers: Fx; private snowRollers: Fx;
   private labels!: Labels; private over!: Labels; private water = new Water(28); private decals = new Decals(190); private marks = new Decals(12, true);
   private gates: GateView[] = []; private finish: THREE.Mesh;
   private members: Member[] = []; private pops: Pop[] = []; private falls: Fall[] = [];
   private mobScale = new Map<number, number>();
   private camX = 0; private camPos = new THREE.Vector3(0, 9, 10); private camLook = new THREE.Vector3(); private camBlend = 0; private shake = 0; private intro = 1; private introT = 0; private warmed = new Set<string>(); private wantQ = 2;
-  private flashPanel = 0; private countPop = 0; private run = 0; private lean = 0; private bossIn = 0; private bossDie = -1; private bossWind = 0; private cheer = 0; private t = 0; private pr = 1; private maxVis = 60; quality = 3; private sprayT = 0; private snowT = 0;
+  private flashPanel = 0; private countPop = 0; private run = 0; private lean = 0; private bossIn = 0; private bossDie = -1; private bossWind = 0; private cheer = 0; private t = 0; private pr = 1; private maxVis = 60; quality = 3; private sprayT = 0; 
   onLand: ((k: string) => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -46,7 +47,9 @@ export class View {
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); const c = this.sun.shadow.camera; c.left = -7.5; c.right = 7.5; c.top = 17; c.bottom = -8; c.near = 1; c.far = 50; this.sun.shadow.bias = -0.0012; this.sun.shadow.normalBias = 0.03; this.sun.shadow.intensity = 0.55;
     const add = (f: Fx) => { sc.add(f.mesh); return f; };
     this.crewHi = add(new Fx(M.firefighter(2), this.fxMat, 46, false)); this.crewLo = add(new Fx(M.firefighter(0), this.fxMat, 90, false)); this.crew = this.crewHi; this.crewSh = add(new Fx(M.crewShadow(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 62));
-    this.mobFx = { vlam: add(new Fx(M.vlam(), this.fxMat, 70)), vonk: add(new Fx(M.vonk(), this.fxMat, 40)), groot: add(new Fx(M.groot(), this.fxMat, 12)), olie: add(new Fx(M.olie(), this.fxMat, 20)), vogel: add(new Fx(M.vogel(), this.fxMat, 20)), lasser: add(new Fx(M.lasser(), this.fxMat, 10)), sneeuwbal: add(new Fx(M.sneeuwbal(), this.fxMat, 10)), vat: add(new Fx(M.vat(), this.fxMat, 14)) };
+    this.mobFx = { vlam: add(new Fx(M.vlam(), this.fxMat, 70)), vonk: add(new Fx(M.vonk(), this.fxMat, 40)), groot: add(new Fx(M.groot(), this.fxMat, 12)), olie: add(new Fx(M.olie(), this.fxMat, 20)), vogel: add(new Fx(M.vogel(), this.fxMat, 20)), lasser: add(new Fx(M.lasser(), this.fxMat, 10)), sneeuwbal: add(new Fx(M.sneeuwbal(), this.fxMat, 10)), vat: add(new Fx(M.vat(), this.fxMat, 14)), blok: null!, schuif: null! };
+    for (let w = 1; w <= 5; w++) this.weg.push({ blok: new Fx(M.blok(w), this.fxMat, 8), schuif: new Fx(M.kar(w), this.fxMat, 6) }); this.useWorld(0);
+    this.folk = [M.bewoner(0xff5a8a, 0x5a3220, true), M.bewoner(0x2fb39a, 0x2a2030), M.bewoner(0xffb02e, 0xd8572a)].map((g) => add(new Fx(g, this.fxMat, 14))); this.munt = add(new Fx(M.coin(), this.fxMat, 60, false));
     this.hyd = add(new Fx(M.hydrant(), this.fxMat, 4)); this.dro = add(new Fx(M.drone(), this.fxMat, 4)); this.balls = add(new Fx(M.fireball(), this.fxMat, 12, false)); this.rollers = add(new Fx(M.roller(), this.fxMat, 8)); this.snowRollers = this.mobFx.sneeuwbal;
     this.particles = new Particles(M.coin(), this.toyMat); sc.add(this.particles.group, this.water.mesh, this.decals.mesh, this.marks.mesh);
     this.finish = new THREE.Mesh(M.finish(), this.toyMat); this.finish.castShadow = true; sc.add(this.finish);
@@ -74,25 +77,31 @@ export class View {
     }
   }
 
-  setWorld(w: number) {
-    const i = w - 1; if (i === this.world) return; this.world = i; const W = WORLDS[i];
-    this.scene.background = gradientTexture(W.sky); this.scene.fog = new THREE.Fog(W.fog, W.near, W.far);
+  /** Versperringen en karren horen bij de wereld; alleen die van nu staan in de scène. */
+  private useWorld(i: number) { const o = this.mobFx.blok as Fx | null; if (o) this.scene.remove(this.mobFx.blok.mesh, this.mobFx.schuif.mesh); this.mobFx.blok = this.weg[i].blok; this.mobFx.schuif = this.weg[i].schuif; this.scene.add(this.mobFx.blok.mesh, this.mobFx.schuif.mesh); }
+  setWorld(w: number, mood: number) {
+    const i = w - 1; if (i === this.world && mood === this.mood) return; const nieuw = i !== this.world; this.world = i; this.mood = mood; const W = this.lucht = sfeer(i, mood);
+    const key = i + '-' + mood; if (!this.skies.has(key)) this.skies.set(key, gradientTexture(W.sky)); this.scene.background = this.skies.get(key)!; this.scene.fog = new THREE.Fog(W.fog, W.near, W.far);
     this.sun.color.set(W.sun); this.sun.intensity = W.sunI; this.hemi.color.set(W.hemiS); this.hemi.groundColor.set(W.hemiG); this.hemi.intensity = W.hemiI; U.rim.value.set(W.rim);
-    for (const s of this.strips) this.scene.remove(s);
-    const geo = this.stripGeo[i] ?? (this.stripGeo[i] = buildStrip(i));
+    if (!nieuw) return; this.useWorld(i);
+    for (const s of this.strips) this.scene.remove(s); for (const b of this.bogen) this.scene.remove(b);
+    const bg = this.boogGeo[i] ?? (this.boogGeo[i] = M.boog(w)); this.bogen = [0, 1].map(() => { const b = new THREE.Mesh(bg, this.toyMat); b.castShadow = true; this.scene.add(b); return b; });
+    const geo = this.stripGeo[i] ?? (this.stripGeo[i] = buildStrip(i)); this.far[i] ??= buildStrip(i, 0);
     this.strips = Array.from({ length: CHUNKS * 3 }, (_, n) => { const s = new THREE.Mesh(geo[n % CHUNKS], this.toyMat); s.receiveShadow = true; this.scene.add(s); return s; });
   }
 
   /** Klaarzetten voor een nieuw potje of het startscherm. */
   reset(sim: Sim, mode: Mode) {
-    this.mode = mode; this.setWorld(sim.level.world); this.pops = []; this.falls = []; this.particles.clear(); this.mobScale.clear();
+    this.mode = mode; this.setWorld(sim.level.world, moodOf(sim.level.id)); this.saved = []; this.pops = []; this.falls = []; this.particles.clear(); this.mobScale.clear();
     this.members.forEach((o, i) => { o.x = sim.x + slot(i).x; o.s = i < visible(sim.count) ? 1 : 0; o.vs = 0; });
     this.gates.forEach((g) => { g.used = false; g.id = -1; g.root.visible = false; });
     this.bossIn = 0; this.introT = mode === 'home' ? 0 : 0.45; this.intro = mode === 'home' ? 0 : this.reduced ? 1 : 0.3; this.applyQuality(); this.bossDie = -1; this.bossWind = 0; this.shake = 0; this.cheer = 0; this.camBlend = 0; this.camX = sim.x; this.countPop = 0;
-    const b = sim.level.end.t; this.bossKey = b === 'wave' ? '' : b === 'boss' ? 'b' + sim.level.world : 'm' + sim.level.world; if (this.bossKey) this.ensureBoss(this.bossKey);
+    const b = sim.level.end.t; this.bossKey = b === 'wave' ? '' : b === 'boss' ? 'b' + sim.level.world : 'm' + sim.level.end.kind + sim.level.world; if (this.bossKey) this.ensureBoss(this.bossKey);
     this.finish.visible = b === 'wave'; this.finish.position.set(0, 0, -sim.level.length - 0.5);
     this.snap = true; this.warm(sim.level.world + this.bossKey);
   }
+  /** Doorgaan na verlies: de ploeg springt weer tevoorschijn. */
+  revive(sim: Sim) { this.falls = []; this.countPop = 1; this.cheer = 0; this.members.forEach((o, i) => { o.x = sim.x + slot(i).x; o.s = 0; o.vs = 0; }); this.particles.emit('puff', 24, sim.x, 0.6, -sim.z, { v: 5, up: 3, s: 0.5, T: 0.7, g: -1, drag: 3, spread: 0.8 }); this.particles.emit('spark', 24, sim.x, 0.8, -sim.z, { c: WATER, v: 6, up: 7, s: 0.12, T: 0.8, g: 10 }); }
   /** Van startscherm naar spel zonder wissel: dezelfde ploeg, de camera zwaait erachter. */
   begin() { this.mode = 'play'; this.introT = this.reduced ? 1 : 0; this.countPop = 1; }
   /**
@@ -107,7 +116,7 @@ export class View {
   }
   private snap = true;
   private ensureBoss(k: string) {
-    if (!this.bossFx.has(k)) { const geo = k[0] === 'm' ? M.miniBaas(+k[1]) : [M.bossGebouw, M.bossSchip, M.bossSneeuw, M.bossBoom, M.bossFabriek][+k[1] - 1](); const f = new Fx(geo, this.fxMat, 1); f.mesh.receiveShadow = true; this.scene.add(f.mesh); this.bossFx.set(k, f); }
+    if (!this.bossFx.has(k)) { const geo = k[0] === 'm' ? M.miniBaas(+k[1], +k[2]) : [M.bossGebouw, M.bossSchip, M.bossSneeuw, M.bossBoom, M.bossFabriek][+k[1] - 1](); const f = new Fx(geo, this.fxMat, 1); f.mesh.receiveShadow = true; this.scene.add(f.mesh); this.bossFx.set(k, f); }
     this.boss = this.bossFx.get(k)!;
   }
 
@@ -142,13 +151,16 @@ export class View {
         E.emit('puff', 6 * big, ev.x, y, -ev.z, { c: ev.k === 'olie' ? [0xcab8ea, 0xffffff] : [0xffffff, 0xeaf6ff], v: 1.5 * big, up: 2.2, s: 0.34 * Math.sqrt(big), T: 0.75, g: -1.2, drag: 2, spread: 0.3 * big });
         E.emit('spark', 4 * big, ev.x, y, -ev.z, { c: ev.k === 'lasser' ? [0x8ae0ff, 0x4a7aff] : FIRE, v: 3, up: 3.5, s: 0.09, T: 0.5, g: 6 }); if (big > 1) this.addShake(0.25); break;
       }
-      case 'contact': if (ev.k === 'sneeuwbal') E.emit('puff', 10, ev.x, 0.7, -ev.z, { v: 3, up: 3, s: 0.3, T: 0.7, g: 5 }); else { E.emit('spark', 10, ev.x, 0.6, -ev.z, { c: FIRE, v: 4, up: 4, s: 0.11, T: 0.5 }); E.emit('puff', 4, ev.x, 0.6, -ev.z, { c: 0xffd9b8, v: 1.5, up: 2, s: 0.3, T: 0.6, g: -1 }); } this.addShake(ev.k === 'groot' || ev.k === 'sneeuwbal' ? 0.5 : 0.18); break;
+      case 'contact': if (ev.k === 'blok' || ev.k === 'schuif') { E.emit('bit', 16, ev.x, 0.9, -ev.z + 0.4, { c: [0xff3b3b, 0xffffff, 0xffb02e], v: 4, up: 5, s: 0.24, T: 0.9, g: 14, spread: 0.9, floor: true }); E.emit('puff', 8, ev.x, 0.4, -ev.z, { v: 3, up: 1.6, s: 0.3, T: 0.5, g: 0 }); } else if (ev.k === 'sneeuwbal') E.emit('puff', 10, ev.x, 0.7, -ev.z, { v: 3, up: 3, s: 0.3, T: 0.7, g: 5 }); else { E.emit('spark', 10, ev.x, 0.6, -ev.z, { c: FIRE, v: 4, up: 4, s: 0.11, T: 0.5 }); E.emit('puff', 4, ev.x, 0.6, -ev.z, { c: 0xffd9b8, v: 1.5, up: 2, s: 0.3, T: 0.6, g: -1 }); } this.addShake(ev.k === 'groot' || solid(ev.k) ? 0.5 : 0.18); break;
       case 'lost': {
         for (const i of ev.slots) { if (this.falls.length > 26) break; const o = this.members[i]; this.falls.push({ x: o.x, y: 0.1, z: -(sim.z + slot(i).z), vx: (Math.random() - 0.5) * 6 + Math.sign(o.x - ev.x) * 1.5, vy: 4.5 + Math.random() * 3.5, vz: 3 + Math.random() * 4, t: 0, r: 0, vr: (Math.random() - 0.5) * 16 }); if (i < visible(sim.count)) { o.s = 0; o.vs = 0; } }
         if (ev.n > 0 && this.mode === 'play') { const l = this.lossPop; if (l && l.t < 0.45 && this.pops.includes(l)) { this.lossN += ev.n; l.s = '-' + fmt(this.lossN); l.t = Math.min(l.t, 0.12); } else { this.lossN = ev.n; this.pop('-' + fmt(ev.n), sim.x + 1.1, 2.5, -sim.z - 0.6, 0xff8080, 0.95); this.lossPop = this.pops[this.pops.length - 1]; } } this.countPop = Math.max(this.countPop, 0.5); break;
       }
       case 'blast': E.emit('puff', 16, ev.x, 0.8, -ev.z, { c: [0xffffff, 0xffd9a0, 0xffb060], v: 5, up: 3.5, s: 0.6, T: 0.8, g: -1, drag: 3, spread: 0.8 }); E.emit('spark', 24, ev.x, 0.8, -ev.z, { c: FIRE, v: 8, up: 7, s: 0.14, T: 0.7, g: 10 }); E.emit('bit', 9, ev.x, 0.8, -ev.z, { c: [0xc81f2a, 0xff6a5a], v: 6, up: 7, s: 0.3, T: 1, g: 14, floor: true }); this.addShake(0.6); break;
-      case 'item': E.emit('spark', 18, ev.x, 1, -ev.z, { c: [0xffe26a, 0xffffff, 0x6ae0ff], v: 4, up: 5, s: 0.1, T: 0.7, g: 6 }); this.pop(t(ev.k === 'kraan' ? 'item.hydrant' : 'item.drone'), sim.x, 2.9, -ev.z - 1, 0xffe25a, 0.85, 1.3); break;
+      case 'item':
+        if (ev.k === 'munt') { E.emit('spark', 5, ev.x, 0.7, -ev.z, { c: [0xffe26a, 0xffffff], v: 2.4, up: 3, s: 0.07, T: 0.4, g: 5, vz: -9 }); break; }
+        if (ev.k === 'bewoner') { E.emit('spark', 9, ev.x, 1, -ev.z, { c: [0xff7aa8, 0xffffff, 0x9dff8a], v: 3, up: 4, s: 0.09, T: 0.6, g: 5, vz: -8 }); this.pop('+' + fmt(ev.v), ev.x, 2.2, -ev.z - 1, 0x9dff8a, 0.75, 0.8); this.saved.push({ x: ev.x, z: ev.z, t: 0, k: Math.round(ev.z) % 3 }); this.countPop = Math.max(this.countPop, 0.6); break; }
+        E.emit('spark', 18, ev.x, 1, -ev.z, { c: [0xffe26a, 0xffffff, 0x6ae0ff], v: 4, up: 5, s: 0.1, T: 0.7, g: 6 }); this.pop(t(ev.k === 'kraan' ? 'item.hydrant' : 'item.drone'), sim.x, 2.9, -ev.z - 1, 0xffe25a, 0.85, 1.3); break;
       case 'warn': this.bossWind = 1; break;
       case 'land': {
         const z = ev.z; if (z.k === 'ball') { E.emit('spark', 16, z.x, 0.3, -z.z, { c: FIRE, v: 5, up: 5, s: 0.13, T: 0.55, g: 9 }); E.emit('puff', 7, z.x, 0.3, -z.z, { c: [0xffe2c0, 0xffffff], v: 3, up: 1.6, s: 0.36, T: 0.6, g: -1, drag: 3 }); this.addShake(ev.n ? 0.45 : 0.2); }
@@ -201,7 +213,7 @@ export class View {
       const o = this.members[i], sl = slot(i); const back = (1.5 - sl.z) * 0.33; const k = 1 - Math.exp(-dt * Math.max(12, 48 - back * 26)); o.x += (x + sl.x - o.x) * k;
       o.vs += (1 - o.s) * 210 * dt; o.vs *= Math.exp(-dt * 13); o.s += o.vs * dt; const s = Math.max(0.01, o.s);
       const ph = this.run + o.ph, hop = ch ? Math.abs(Math.sin(this.cheer * 7 + o.ph)) * 0.42 : home ? Math.max(0, Math.sin(this.t * 4.6 + i * 1.3) - 0.35) * 0.13 : Math.abs(Math.sin(ph)) * 0.1 * sp, idle = Math.sin(this.t * 3 + o.ph) * 0.012;
-      const zz = -(z + sl.z); this.crew.push(mat(o.x, hop, zz, moving ? -0.09 : 0, -this.lean * 0.9 + turn, -this.lean, s, s * (1 + idle), s), ph, 0, ch ? 0.35 : home ? 0.06 : 0.15 + 0.8 * sp);
+      const zz = -(z + sl.z); this.crew.push(mat(o.x, hop, zz, moving ? -0.09 : 0, -this.lean * 0.9 + turn, -this.lean, s, s * (1 + idle), s), ph, 0, ch ? 0.35 : home ? 0.06 : 0.15 + 0.8 * sp, (i ? (i % 9 === 4 ? 1 : i % 13 === 7 ? 2 : 0) : 0) + (i % 5 === 2 || i % 7 === 5 ? 0.25 : 0));
       this.crewSh.push(m4);
       this.decals.push(0, o.x, zz + 0.05, 0.85 * s, 0.75 * s, 0x15183a, 0, 0.42);
     }
@@ -236,13 +248,14 @@ export class View {
       else if (m.k === 'vonk') { y = Math.abs(Math.sin(ph * 1.6)) * 0.35; rz = Math.sin(this.t * 9 + m.phase) * 0.35; s *= 1.1; }
       else if (m.k === 'vogel') { y = Math.sin(ph * 0.6) * 0.15; rz = -Math.cos(m.t * 2.1 + m.phase) * 0.35; s *= 1.15; }
       else if (m.k === 'lasser') { y = 0.25 + Math.sin(ph * 0.5) * 0.12; s *= 1.15; }
+      else if (m.k === 'schuif') { rz = Math.cos(m.t * CFG.mobs.schuif.pace + m.phase) * -0.07; y = Math.abs(Math.sin(this.t * 13)) * 0.025; this.decals.push(2, 0, z, 6.4, 1.5, 0xffb02e, 0); }
       else if (m.k === 'sneeuwbal') { y = 1.0; rx = m.t * 3.2; }
       else if (m.k === 'vat') { rz = m.hit ? Math.sin(this.t * 70) * 0.05 : 0; }
       if (hit > 0.05 && m.k !== 'vat') { sx *= 1 + hit * 0.12; sy *= 1 - hit * 0.12; }
-      this.mobFx[m.k].push(mat(x, y, z, rx, m.k === 'sneeuwbal' || m.k === 'vat' ? 0 : ry, rz, s * sx, s * sy, s * sx), m.phase, m.k === 'sneeuwbal' ? 0 : hit * 0.8, 0);
-      const glow = m.k === 'sneeuwbal' || m.k === 'vat' ? 0x15183a : m.k === 'lasser' ? 0x4a9aff : 0xff7a1c; this.decals.push(0, x, z, m.r * 4.2 * s, m.r * 3.6 * s, glow, 0, glow === 0x15183a ? 0.4 : 0.55);
+      this.mobFx[m.k].push(mat(x, y, z, rx, solid(m.k) || m.k === 'vat' ? 0 : ry, rz, s * sx, s * sy, s * sx), m.phase, solid(m.k) ? 0 : hit * 0.8, 0);
+      const glow = solid(m.k) || m.k === 'vat' ? 0x15183a : m.k === 'lasser' ? 0x4a9aff : 0xff7a1c; this.decals.push(0, x, z, m.r * 4.2 * s, m.r * 3.6 * s, glow, 0, glow === 0x15183a ? 0.4 : 0.55);
       if (m.k === 'groot') this.labels.text(fmt(m.hp), x, 2.95 * s, z + 0.6, 0.92 * (1 + hit * 0.18), 0xffffff);
-      if (m.k !== 'sneeuwbal' && m.k !== 'vat' && Math.random() < dt * (m.k === 'groot' ? 5 : 1.3)) this.particles.emit('spark', 1, x, 0.9 * s, z, { c: m.k === 'lasser' ? [0x8ae0ff, 0x4a7aff] : FIRE, v: 0.6, up: 2.2, s: 0.06, T: 0.8, g: -1.5, spread: m.r });
+      if (!solid(m.k) && m.k !== 'vat' && Math.random() < dt * (m.k === 'groot' ? 5 : 1.3)) this.particles.emit('spark', 1, x, 0.9 * s, z, { c: m.k === 'lasser' ? [0x8ae0ff, 0x4a7aff] : FIRE, v: 0.6, up: 2.2, s: 0.06, T: 0.8, g: -1.5, spread: m.r });
     }
   }
 
@@ -252,12 +265,14 @@ export class View {
     const big = sim.level.end.t === 'boss', z = sim.boss ? sim.boss.z : sim.level.length + CFG.boss.distance; const d = z - sim.z;
     if (d < CFG.view + 4 && this.bossDie < 1.15) {
       const hit = sim.boss ? sim.boss.hit : 0; if (this.bossIn > 0) this.bossIn = Math.min(1, this.bossIn + dt * 1.1); this.bossWind = Math.max(0, this.bossWind - dt * 1.7);
-      const w = Math.sin(this.bossWind * Math.PI), roar = this.bossIn > 0 && this.bossIn < 1 ? Math.sin(this.bossIn * Math.PI) : 0; let s = 1 + roar * 0.16, y = 0, x = 0, rz = Math.sin(this.t * 1.7) * 0.03; const rage = sim.boss && sim.boss.t > CFG.boss.enrageAfter ? 0.35 : 0;
+      const w = Math.sin(this.bossWind * Math.PI), roar = this.bossIn > 0 && this.bossIn < 1 ? Math.sin(this.bossIn * Math.PI) : 0; const bx = sim.boss ? sim.boss.x : 0, kind = big ? 0 : sim.level.end.kind ?? 1; let s = 1 + roar * 0.16, y = 0, x = bx, rz = Math.sin(this.t * 1.7) * 0.03; const vx = sim.boss && sim.level.end.sway ? Math.cos(Math.max(0, sim.boss.t - CFG.boss.intro) * 0.95) * sim.level.end.sway : 0; const rage = sim.boss && sim.boss.t > CFG.boss.enrageAfter ? 0.35 : 0;
       let sy = 1 + Math.sin(this.t * 3.4) * 0.022 - hit * 0.022 + w * 0.07;
-      if (this.bossDie >= 0) { this.bossDie += dt * 0.85; const k = Math.min(1, this.bossDie); x = Math.sin(this.t * 55) * 0.12 * (1 - k); s = 1 - k * k; sy = 1 - k * 0.4; rz = k * 0.3; if (Math.random() < dt * 26) this.particles.emit('puff', 2, 0, 2, -z, { v: 3, up: 3, s: 0.9, T: 1.2, g: -1.2, spread: 1.8 }); }
-      s = Math.max(0.01, s); f.push(mat(x, y, -z, -0.02 + w * 0.12, 0, rz, s * (1 + hit * 0.012), s * sy, s), 1, this.bossDie >= 0 ? 0.6 : hit * 0.3, 0, roar * 1.2 + w * 0.8 + rage);
-      this.decals.push(0, 0, -z + 0.4, 13 * s, 8 * s, big && sim.level.world === 5 ? 0x5a7aff : 0xff6a1c, 0, 0.6);
-      if (this.bossDie < 0 && Math.random() < dt * 22) this.particles.emit('spark', 1, (Math.random() - 0.5) * 5, 3 + Math.random() * 3, -z, { c: FIRE, v: 1, up: 3.5, s: 0.1, T: 1.2, g: -2 });
+      // elk figuur beweegt op zijn eigen manier
+      if (kind === 2) { rz = -vx * 0.12 + Math.sin(this.t * 9) * 0.02; } else if (kind === 3) { const h = Math.abs(Math.sin(this.t * 4.2)); y = h * 0.75; sy *= 0.9 + h * 0.16; rz = -vx * 0.09; } else if (kind === 4) { y = Math.abs(Math.sin(this.t * 6)) * 0.14; rz = Math.sin(this.t * 6) * 0.07; } else if (kind === 5) { rz = Math.sin(this.t * 1.5) * 0.11; } else if (kind === 6) { y = 0.75 + Math.sin(this.t * 3.6) * 0.32; rz = -vx * 0.16; }
+      if (this.bossDie >= 0) { this.bossDie += dt * 0.85; const k = Math.min(1, this.bossDie); x = bx + Math.sin(this.t * 55) * 0.12 * (1 - k); s = 1 - k * k; sy = 1 - k * 0.4; rz = k * 0.3; if (Math.random() < dt * 26) this.particles.emit('puff', 2, bx, 2, -z, { v: 3, up: 3, s: 0.9, T: 1.2, g: -1.2, spread: 1.8 }); }
+      s = Math.max(0.01, s); f.push(mat(x, y, -z, -0.02 + w * 0.12, vx * 0.12, rz, s * (1 + hit * 0.012), s * sy, s), 1, this.bossDie >= 0 ? 0.6 : hit * 0.3, 0, roar * 1.2 + w * 0.8 + rage);
+      this.decals.push(0, bx, -z + 0.4, (big ? 13 : 8.5) * s, 8 * s, big && sim.level.world === 5 ? 0x5a7aff : 0xff6a1c, 0, 0.6);
+      if (this.bossDie < 0 && Math.random() < dt * 22) this.particles.emit('spark', 1, bx + (Math.random() - 0.5) * 5, 3 + Math.random() * 3, -z, { c: FIRE, v: 1, up: 3.5, s: 0.1, T: 1.2, g: -2 });
     }
     f.end();
   }
@@ -271,23 +286,39 @@ export class View {
     this.balls.end(); this.rollers.end(); this.marks.end();
   }
   private ambient(dt: number, z: number) {
-    this.snowT += dt; const w = this.world; const e = (k: 'puff' | 'spark', rate: number, o: Parameters<Particles['emit']>[5], y: number) => { if (Math.random() < rate * dt * this.particles.amount) this.particles.emit(k, 1, (Math.random() - 0.5) * 14, y, -z - 2 - Math.random() * 22, o); };
-    if (w === 2) e('spark', 34, { c: 0xffffff, v: 0.8, up: -1.7, s: 0.06, T: 3.2, g: 0, drag: 0 }, 6.5); else if (w === 3) e('spark', 16, { c: FIRE, v: 1, up: 1.4, s: 0.055, T: 2.6, g: -0.3, drag: 0 }, 0.5); else if (w === 0) e('spark', 5, { c: 0xffd9a0, v: 0.6, up: 0.6, s: 0.04, T: 3, g: 0, drag: 0 }, 1.5); else if (w === 4) e('spark', 8, { c: [0x5ff0e0, 0xffb84a], v: 0.6, up: 1, s: 0.045, T: 2.6, g: 0, drag: 0 }, 0.6);
+    const W = this.lucht.weer; const e = (k: 'puff' | 'spark' | 'bit' | 'drop', rate: number, o: Parameters<Particles['emit']>[5], y: number, wide = 14) => { const n = rate * dt * this.particles.amount; for (let i = Math.floor(n + Math.random()); i > 0; i--) this.particles.emit(k, 1, (Math.random() - 0.5) * wide, y, -z - 2 - Math.random() * 22, o); };
+    if (W === 'sneeuw') e('spark', 30, { c: 0xffffff, v: 0.8, up: -1.7, s: 0.06, T: 3.2, g: 0, drag: 0 }, 6.5);
+    else if (W === 'storm') e('spark', 62, { c: 0xffffff, v: 1.2, up: -2.6, s: 0.075, T: 1.9, g: 0, drag: 0, vx: 5.5 }, 5.5, 22);
+    else if (W === 'regen') { e('drop', 70, { c: 0xcfe8ff, v: 0.1, up: -15, s: 0.028, T: 0.55, g: 0, drag: 0 }, 8); e('drop', 26, { c: 0xe6f6ff, v: 1.2, up: 1.2, s: 0.03, T: 0.22, g: 9 }, 0.08, 7); }
+    else if (W === 'vonken') e('spark', 18, { c: FIRE, v: 1, up: 1.4, s: 0.055, T: 2.6, g: -0.3, drag: 0 }, 0.5);
+    else if (W === 'blad') e('bit', 6, { c: this.world === 3 ? [0x8ac84a, 0xd8e05a] : [0xff9a5a, 0xffc24a, 0xe05a6a], v: 1, up: -0.9, s: 0.13, T: 3.4, g: 0, drag: 0, vx: 1.2 }, 4.6);
+    else if (W === 'vuurvlieg') e('spark', 9, { c: this.world === 4 ? [0x5ff0e0, 0xffb84a] : [0xffe88a, 0xfff6c8], v: 0.6, up: 0.8, s: 0.05, T: 2.6, g: 0, drag: 0 }, 0.8);
+    else e('spark', 5, { c: 0xffd9a0, v: 0.6, up: 0.6, s: 0.04, T: 3, g: 0, drag: 0 }, 1.5);
   }
 
   render(sim: Sim, al: number, dt: number, real: number) {
     this.t += dt; U.time.value = this.t % 1000; const x = lerp(sim.px, sim.x, al), z = lerp(sim.pz, sim.z, al);
     // strook i ligt op (basis + i); de derde strook ligt aan het begin achter de start
-    const base = Math.floor(Math.max(0, z - 12) / STRIP), far = CFG.view + 6; this.strips.forEach((s, n) => { const i = Math.floor(n / CHUNKS), o = (base + i - (base === 0 && i === 2 ? 3 : 0)) * STRIP, c = o + (n % CHUNKS) * CHUNK; s.position.z = -o; s.visible = c < z + far && c + CHUNK > z - 12; });
+    const base = Math.floor(Math.max(0, z - 12) / STRIP), far = CFG.view + 6; this.strips.forEach((s, n) => { const i = Math.floor(n / CHUNKS), o = (base + i - (base === 0 && i === 2 ? 3 : 0)) * STRIP, c = o + (n % CHUNKS) * CHUNK; s.position.z = -o; s.visible = c < z + far && c + CHUNK > z - 12; if (s.visible) s.geometry = (c > z + 34 ? this.far : this.stripGeo)[this.world]![n % CHUNKS]; });
+    // herkenningspunten langs de route
+    const B = 118, b0 = Math.floor((z + 4) / B); this.bogen.forEach((b, i) => { const at = (b0 + ((b0 + i) % 2)) * B + 66; b.position.z = -at; b.visible = at < z + far && at > z - 6 && (!this.bossKey || at < sim.level.length - 4); });
     this.labels.begin(); this.over.begin(); this.decals.begin();
     this.drawGates(sim, dt); this.drawMobs(sim, dt, al); this.drawBoss(sim, dt); this.drawZones(sim); for (const k in this.mobFx) this.mobFx[k as MobKind].end();
     this.drawCrew(sim, dt, x, z); this.drawWater(sim, dt, x, z);
-    this.hyd.begin(); for (const it of sim.items) { const b = Math.sin(this.t * 4 + it.id) * 0.12; if (it.k === 'kraan') this.hyd.push(mat(it.x, 0.1 + Math.abs(b), -it.z, 0, this.t * 1.4, 0, 1.15)); else this.dro.push(mat(it.x, 1.1 + b, -it.z, 0, this.t * 1.4, 0, 1.2)); this.decals.push(1, it.x, -it.z, 2.3, 2.3, 0xffd23a, 0.3); }
+    this.hyd.begin(); this.munt.begin(); for (const f of this.folk) f.begin();
+    for (const it of sim.items) {
+      if (it.k === 'munt') { this.munt.push(mat(it.x, 0.62 + Math.sin(this.t * 5 + it.z) * 0.08, -it.z, 0, this.t * 4 + it.z * 0.35, 0, 1.75)); this.decals.push(0, it.x, -it.z, 0.8, 0.6, 0x15183a, 0, 0.35); continue; }
+      if (it.k === 'bewoner') { const j = Math.abs(Math.sin(this.t * 6 + it.id)), k = Math.round(it.z) % 3; this.folk[k].push(mat(it.x, j * 0.24, -it.z, 0, clampA(sim.x - it.x) * 0.2, 0, 1.12, 1.12 * (0.95 + j * 0.08), 1.12), it.id); this.decals.push(1, it.x, -it.z, 1.7, 1.7, 0x5fe08a, 0); continue; }
+      const b = Math.sin(this.t * 4 + it.id) * 0.12; if (it.k === 'kraan') this.hyd.push(mat(it.x, 0.1 + Math.abs(b), -it.z, 0, this.t * 1.4, 0, 1.15)); else this.dro.push(mat(it.x, 1.1 + b, -it.z, 0, this.t * 1.4, 0, 1.2)); this.decals.push(1, it.x, -it.z, 2.3, 2.3, 0xffd23a, 0.3);
+    }
+    // geredde bewoners springen de ploeg in
+    if (this.saved.length) { this.saved = this.saved.filter((o) => (o.t += dt * 2.6) < 1); for (const o of this.saved) { const k = o.t; this.folk[o.k].push(mat(lerp(o.x, x, k), Math.sin(k * Math.PI) * 1.9 + 0.2, -lerp(o.z, z + 0.4, Math.min(1, k * 1.6)), 0, k * 7, 0, 1.12 * (1 - k * 0.55)), 0); } }
+    this.munt.end(); for (const f of this.folk) f.end();
     this.hyd.end(); this.dro.end(); this.water.end(); this.decals.end(); this.ambient(dt, z); this.particles.update(dt);
     this.pops = this.pops.filter((p) => (p.t += dt) < p.T); for (const p of this.pops) { const k = p.t / p.T, s = p.size * (k < 0.18 ? 0.4 + (k / 0.18) * 0.85 : k < 0.3 ? 1.25 - ((k - 0.18) / 0.12) * 0.25 : 1); this.over.text(p.s, p.x, p.y + k * 1.5, p.z - (this.mode === 'play' && sim.phase === 'run' ? p.t * CFG.crew.speed * 0.9 : 0), s, p.c, k > 0.7 ? (1 - k) / 0.3 : 1); }
     this.labels.end(); this.over.end();
     this.camera(sim, x, z, real);
-    const W = WORLDS[this.world]; this.sun.position.set(W.sunPos[0], W.sunPos[1], -z + W.sunPos[2]); this.sun.target.position.set(0, 0, -z - 4);
+    const W = this.lucht; this.sun.position.set(W.sunPos[0], W.sunPos[1], -z + W.sunPos[2]); this.sun.target.position.set(0, 0, -z - 4);
     this.renderer.render(this.scene, this.cam);
   }
   private camera(sim: Sim, x: number, z: number, dt: number) {

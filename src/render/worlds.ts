@@ -12,6 +12,34 @@ export const WORLDS: World[] = [
   { sky: [[0, '#0a0e33'], [0.32, '#2a2670'], [0.6, '#7a4aa8']], fog: 0x4a3f92, near: 46, far: 116, sun: 0xfff0f4, sunI: 2.9, sunPos: [-6, 14, 6], hemiS: 0xc4ceff, hemiG: 0x6a4f9f, hemiI: 2.0, rim: 0x7ad8ff, road: 0x454b80, line: 0x5ff0e0, curb: 0xffb02e, ground: 0x2f3566, roller: 'roller' },
 ];
 
+/** Zelfde wereld, ander licht en weer: elke drie levels een andere sfeer, en de baas krijgt zijn eigen lucht. */
+export type Weer = '' | 'regen' | 'sneeuw' | 'storm' | 'vonken' | 'blad' | 'vuurvlieg';
+export interface Sfeer extends World { weer: Weer }
+const LICHT: (Partial<World> & { weer: Weer })[][] = [
+  [ { weer: '' },
+    { weer: 'blad', sky: [[0, '#2f86e8'], [0.35, '#86cdfb'], [0.6, '#fff0cf']], fog: 0xffe3c0, sun: 0xfff2d0, sunI: 2.7, sunPos: [6, 14, 5], hemiS: 0xe8f2ff, hemiG: 0xa88a8a, hemiI: 1.8, rim: 0xffffff },
+    { weer: 'vuurvlieg', sky: [[0, '#12103f'], [0.32, '#3c2f86'], [0.6, '#b0609e']], fog: 0x6f4a92, sun: 0xd6d0ff, sunI: 2.3, hemiS: 0xb8b4ff, hemiG: 0x7a4a8a, hemiI: 1.8, rim: 0xffb0e0 },
+    { weer: 'vonken', sky: [[0, '#3a0f3a'], [0.3, '#a82f4a'], [0.6, '#ff8f4a']], fog: 0xe0704a, sun: 0xffb08a, sunI: 2.6, hemiS: 0xffb0a0, hemiG: 0x7a3a6a, hemiI: 1.7, rim: 0xff8a5a } ],
+  [ { weer: '' },
+    { weer: '', sky: [[0, '#4a4ab8'], [0.3, '#e8789a'], [0.6, '#ffd59a']], fog: 0xffc09a, sun: 0xffd2a0, sunI: 2.6, sunPos: [-7, 12, 5], hemiS: 0xffd8d0, hemiG: 0x6a7aa8, hemiI: 1.7, rim: 0xffd0a0 },
+    { weer: 'regen', sky: [[0, '#33507a'], [0.35, '#6a8cae'], [0.6, '#b4cbd8']], fog: 0x9db6c8, near: 38, sun: 0xe0ecff, sunI: 1.9, hemiS: 0xcfe0f2, hemiG: 0x5f7a95, hemiI: 1.9, rim: 0xe0f4ff },
+    { weer: 'regen', sky: [[0, '#0f1f4a'], [0.32, '#2f4f8a'], [0.6, '#d0705a']], fog: 0x6a5f86, sun: 0xffc0a0, sunI: 2.4, hemiS: 0xb0c4f0, hemiG: 0x5a5a8a, hemiI: 1.8, rim: 0xff9a6a } ],
+  [ { weer: 'sneeuw' },
+    { weer: 'sneeuw', sky: [[0, '#0f1748'], [0.3, '#2f4aa0'], [0.6, '#7ac8d8']], fog: 0x6a8cc8, sun: 0xd8e4ff, sunI: 2.0, hemiS: 0xa8c4ff, hemiG: 0x6a7ad0, hemiI: 1.8, rim: 0x9affea },
+    { weer: 'storm', sky: [[0, '#8fa0c8'], [0.35, '#c0cce6'], [0.6, '#eef2fb']], fog: 0xdfe6f5, near: 24, far: 100, sun: 0xffffff, sunI: 1.7, hemiS: 0xf0f5ff, hemiG: 0xb0bcd8, hemiI: 1.9, rim: 0xffffff },
+    { weer: 'sneeuw', sky: [[0, '#3f2f7a'], [0.32, '#b86a9a'], [0.6, '#ffc08a']], fog: 0xe8a8a8, sun: 0xffd0a0, sunI: 2.3, hemiS: 0xffd8e0, hemiG: 0x8a7ac0, hemiI: 1.7, rim: 0xffc0a0 } ],
+  [ { weer: 'blad', sky: [[0, '#2f9ad8'], [0.33, '#a8e0d8'], [0.6, '#fff0b8']], fog: 0xe8edb8, sun: 0xfff4c8, sunI: 2.6, hemiS: 0xeaf8d8, hemiG: 0x5a7a4a, hemiI: 1.75, rim: 0xfff0a0 },
+    { weer: 'vonken' },
+    { weer: 'vuurvlieg', sky: [[0, '#0a1f38'], [0.32, '#1f4a5a'], [0.6, '#c86a3a']], fog: 0x4f5548, sun: 0xc8d8ff, sunI: 2.1, hemiS: 0xa8c8d8, hemiG: 0x5a5a3a, hemiI: 1.8, rim: 0xffa05a },
+    { weer: 'vonken', sky: [[0, '#2a0a18'], [0.3, '#9a1f1f'], [0.6, '#ff7a2a']], fog: 0xd85a2a, near: 40, sun: 0xffa060, sunI: 2.6, hemiS: 0xffa888, hemiG: 0x6a3a3a, hemiI: 1.7, rim: 0xff7a2a } ],
+  [ { weer: 'vuurvlieg' },
+    { weer: 'regen', sky: [[0, '#06182e'], [0.32, '#14506a'], [0.6, '#5fd0b0']], fog: 0x2f7a86, sun: 0xd8fff4, sunI: 2.5, hemiS: 0xa8f0e8, hemiG: 0x3f5a8a, hemiI: 1.9, rim: 0x5ff0d0 },
+    { weer: 'vuurvlieg', sky: [[0, '#2a1250'], [0.32, '#8a2f8a'], [0.6, '#ff8a6a']], fog: 0xa8507a, sun: 0xffd8d0, sunI: 2.7, hemiS: 0xf0b8e0, hemiG: 0x6a4f9f, hemiI: 1.9, rim: 0xff9ad0 },
+    { weer: 'vonken', sky: [[0, '#12061f'], [0.3, '#5a1440'], [0.6, '#f0502f']], fog: 0x8a2f4a, sun: 0xffc0b0, sunI: 2.8, hemiS: 0xe0a8d0, hemiG: 0x5a3a7a, hemiI: 1.9, rim: 0xff6a4a } ],
+];
+export const moodOf = (id: number) => { const p = (id - 1) % 10; return p === 9 ? 3 : Math.floor(p / 3) % 3; };
+export const sfeer = (w: number, mood: number): Sfeer => ({ ...WORLDS[w], ...LICHT[w][mood] });
+
 function roadBase(g: Geo, w: World, i: number, k: number) {
   const mid = -(k + 0.5) * CHUNK; g.at(0, 0, 0).cube(7.7, 0.2, CHUNK, { p: [0, -0.1, mid], c: w.road });
   for (const s of [-1, 1]) { g.cube(0.34, 0.26, CHUNK, { p: [s * 4.0, -0.02, mid], c: w.curb }); g.cube(0.09, 0.02, CHUNK, { p: [s * 3.55, 0.005, mid], c: w.line, glow: 0.25 });
@@ -64,8 +92,8 @@ const SETS: { near: [P, number][]; mid: P[]; far: P[]; ground: P[] }[] = [
 ];
 
 /** Bouwt een strook decor in stukken, zodat wat buiten beeld is niet getekend wordt. */
-export function buildStrip(i: number) {
-  const gs = Array.from({ length: CHUNKS }, () => { const g = new Geo(); g.detail = 1; return g; }), w = WORLDS[i], r = new Rng(900 + i), set = SETS[i];
+export function buildStrip(i: number, detail = 1) {
+  const gs = Array.from({ length: CHUNKS }, () => { const g = new Geo(); g.detail = detail; g.plain = !detail; return g; }), w = WORLDS[i], r = new Rng(900 + i), set = SETS[i];
   gs.forEach((g, k) => roadBase(g, w, i, k));
   const put = (p: P, x: number, y: number, z: number, ry: number, s = 1) => { const g = gs[Math.min(CHUNKS - 1, Math.floor(z / CHUNK))]; g.at(x, y, -z, ry, s); p(g, r); };
   for (const s of [-1, 1]) {

@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 type V3 = [number, number, number];
 export interface Opt { p?: V3; r?: V3; s?: number | V3; c: number; c2?: number; glow?: number; part?: number; pivot?: number }
 /** Onderdelen die de shader laat bewegen */
-export const PART = { none: 0, legL: 1, legR: 2, arm: 3, eye: 4, flame: 5, mouth: 6, wing: 7, spin: 8 };
+export const PART = { none: 0, legL: 1, legR: 2, arm: 3, eye: 4, flame: 5, mouth: 6, wing: 7, spin: 8, helm: 9, skin: 10 };
 
 const col = new THREE.Color(), colB = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), e = new THREE.Euler(), q = new THREE.Quaternion();
 
@@ -12,6 +12,8 @@ const col = new THREE.Color(), colB = new THREE.Color(), v = new THREE.Vector3()
 export class Geo {
   /** 1 = zuinig (decor), 2 = normaal */
   detail = 2;
+  /** decor in de verte: rechte hoeken, dat zie je daar niet */
+  plain = false;
   private seg(n: number) { return this.detail < 1 ? Math.max(5, Math.ceil(n * 0.62)) : n; }
   private pos: number[] = []; private nor: number[] = []; private col: number[] = []; private g: number[] = []; private idx: number[] = [];
   private org = new THREE.Matrix4(); private hasOrg = false;
@@ -33,7 +35,7 @@ export class Geo {
     if (geo.index) for (let i = 0; i < geo.index.count; i++) this.idx.push(base + geo.index.getX(i)); else for (let i = 0; i < P.count; i++) this.idx.push(base + i);
     return this;
   }
-  box(w: number, h: number, d: number, o: Opt, r = 0.06, seg = 2) { return this.add(new RoundedBoxGeometry(w, h, d, this.detail < 2 ? 1 : seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), o); }
+  box(w: number, h: number, d: number, o: Opt, r = 0.06, seg = 2) { if (this.plain) return this.add(new THREE.BoxGeometry(w, h, d), o); return this.add(new RoundedBoxGeometry(w, h, d, this.detail < 2 ? 1 : seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), o); }
   /** Lange stukken krijgen onderverdeling, anders buigen ze niet mee met de horizon. */
   cube(w: number, h: number, d: number, o: Opt) { return this.add(new THREE.BoxGeometry(w, h, d, 1, 1, Math.max(1, Math.round(d / 3))), o); }
   ball(r: number, o: Opt, a = 12, b = 9) { if (this.detail < 2) { a = Math.ceil(a * 0.8); b = Math.ceil(b * 0.75); } return this.add(new THREE.SphereGeometry(r, this.seg(a), Math.max(4, this.seg(b) - 1)), o); }

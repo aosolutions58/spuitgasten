@@ -18,9 +18,9 @@ export function firefighter(detail = 2) {
   g.cyl(0.121, 0.121, 0.04, { p: [0, 0.55, 0.27], c: 0xff8a1a }, 10);
   g.cyl(0.04, 0.05, 0.07, { p: [0, 0.88, 0.27], c: 0xaab4c8 }, 6);
   // hoofd en helm
-  g.ball(0.19, { p: [0, 0.99, -0.02], c: skin }, 12, 8);
-  g.dome(0.245, { p: [0, 1.02, 0], c: red, c2: 0xff5a4a, s: [1, 1.05, 1.08] }, 0.5, 14, 6);
-  g.cyl(0.25, 0.3, 0.05, { p: [0, 1.02, 0.03], s: [1, 1, 1.2], c: 0xd62424 }, 14);
+  g.ball(0.19, { p: [0, 0.99, -0.02], c: skin, part: PART.skin }, 12, 8);
+  g.dome(0.245, { p: [0, 1.02, 0], c: red, c2: 0xff5a4a, s: [1, 1.05, 1.08], part: PART.helm }, 0.5, 14, 6);
+  g.cyl(0.25, 0.3, 0.05, { p: [0, 1.02, 0.03], s: [1, 1, 1.2], c: 0xd62424, part: PART.helm }, 14);
   g.torus(0.25, 0.034, { p: [0, 1.03, 0], r: [0, R / 2, R * 0.16], s: [1.05, 1.05, 1], c: 0xffd84a }, 14, 5, R * 0.68);
   g.torus(0.245, 0.018, { p: [0, 1.075, 0], r: [R / 2, 0, 0], s: [1.01, 1.09, 1], c: 0xffffff, glow: 0.5 }, 14, 4);
   g.cyl(0.075, 0.075, 0.03, { p: [0, 1.14, -0.235], r: [R / 2 - 0.35, 0, 0], c: 0xffd84a, glow: 0.3 }, 8);
@@ -183,12 +183,95 @@ export function bossFabriek() {
     g.tube([[s * 2.4, 3.2, 0.2], [s * 3.4, 3.3, 0.4], [s * 3.5, 2.1, 0.8], [s * 3.2, 1.6, 1.2]], 0.26, { c: 0x6f83c4 }, 14, 8); g.cyl(0.4, 0.3, 0.4, { p: [s * 3.18, 1.5, 1.25], r: [0.3, 0, 0], c: ye }, 12); g.flame(0.32, 1.0, { p: [s * 3.18, 1.35, 1.3], r: [R - 0.5, 0, 0], c: BLUE[0], c2: BLUE[2], glow: 0.95 }, 8); g.cyl(0.26, 0.26, 0.08, { p: [s * 2.05, 1.5, 1.32], r: [R / 2, 0, 0], c: 0x41f0c0, glow: 0.9 }, 12); }
   for (const [x, h] of [[-0.55, 1.5], [0, 2.3], [0.55, 1.6]]) g.flame(0.5, h, { p: [x, 4.75, -0.1], c: BLUE[0], c2: BLUE[2], glow: 0.95 }, 9); return g.build();
 }
-export function miniBaas(world: number) {
-  const pals: Pal[] = [[0xffc52e, 0xff7416, 0xe8261a], [0xffb02e, 0xe85a2a, 0x7a2a9a], [0xeafcff, 0xff9a4a, 0xf0452a], [0xffd83a, 0xff6a16, 0xa81a1a], [0xd6fbff, 0x5a9aff, 0x6a3aff]];
-  const g = new Geo(); flameBody(g, 1.65, 3.9, pals[world - 1], 8); bossFace(g, 1.95, 1.36, 0.86, { brow: world === 5 ? 0x1f2850 : 0x7a1208, iris: world === 5 ? 0x0a4cff : 0xb0180c });
-  for (const s of [-1, 1]) { g.flame(0.5, 1.7, { p: [s * 1.65, 1.2, 0.3], r: [0.3, 0, -s * 0.8], c: pals[world - 1][1], c2: pals[world - 1][2] }, 9); g.ball(0.42, { p: [s * 0.8, 0.2, 0.6], s: [1.1, 0.7, 1.4], c: pals[world - 1][1], glow: 0.5 }, 9, 7); }
-  // kroon
-  g.cyl(0.78, 0.68, 0.36, { p: [0, 3.35, 0.35], r: [0.12, 0, 0], c: 0xffc21f, c2: 0xffe26a, glow: 0.25 }, 14); for (let i = 0; i < 7; i++) { const a = (i / 7) * R * 2; g.cone(0.17, 0.48, { p: [Math.cos(a) * 0.68, 3.7, 0.35 + Math.sin(a) * 0.68], c: 0xffc21f, c2: 0xfff0a0, glow: 0.3 }, 5); g.ball(0.09, { p: [Math.cos(a) * 0.68, 3.97, 0.35 + Math.sin(a) * 0.68], c: 0xff4a6a, glow: 0.5 }, 6, 5); }
+/* ---------- kleine bazen: zes figuren in de kleuren van de wereld ---------- */
+const MPAL: Pal[] = [[0xffc52e, 0xff7416, 0xe8261a], [0xffb02e, 0xe85a2a, 0x7a2a9a], [0xeafcff, 0xff9a4a, 0xf0452a], [0xffd83a, 0xff6a16, 0xa81a1a], [0xd6fbff, 0x5a9aff, 0x6a3aff]];
+const crown = (g: Geo, y: number, z: number, s = 1) => { g.cyl(0.78 * s, 0.68 * s, 0.36 * s, { p: [0, y, z], r: [0.12, 0, 0], c: 0xffc21f, c2: 0xffe26a, glow: 0.25 }, 14); for (let i = 0; i < 7; i++) { const a = (i / 7) * R * 2, x = Math.cos(a) * 0.68 * s, q = z + Math.sin(a) * 0.68 * s; g.cone(0.17 * s, 0.48 * s, { p: [x, y + 0.35 * s, q], c: 0xffc21f, c2: 0xfff0a0, glow: 0.3 }, 5); g.ball(0.09 * s, { p: [x, y + 0.62 * s, q], c: 0xff4a6a, glow: 0.5 }, 6, 5); } };
+const fists = (g: Geo, x: number, y: number, z: number, c: number, p: Pal) => { for (const s of [-1, 1]) { g.caps(0.2, 0.9, { p: [s * x * 0.82, y + 0.25, z * 0.5], r: [0.4, 0, s * 0.9], c }, 8); g.ball(0.42, { p: [s * x, y - 0.15, z], c: p[1], c2: p[0], glow: 0.35 }, 10, 8); g.flame(0.3, 0.85, { p: [s * x, y + 0.05, z], c: p[0], c2: p[2] }, 8); } };
+/** Vuurkoning: een grote vlam met een kroon */
+function koning(g: Geo, p: Pal, w: number) {
+  flameBody(g, 1.65, 3.9, p, 8); bossFace(g, 1.95, 1.36, 0.86, { brow: w === 5 ? 0x1f2850 : 0x7a1208, iris: w === 5 ? 0x0a4cff : 0xb0180c });
+  for (const s of [-1, 1]) { g.flame(0.5, 1.7, { p: [s * 1.65, 1.2, 0.3], r: [0.3, 0, -s * 0.8], c: p[1], c2: p[2] }, 9); g.ball(0.42, { p: [s * 0.8, 0.2, 0.6], s: [1.1, 0.7, 1.4], c: p[1], glow: 0.5 }, 9, 7); } crown(g, 3.35, 0.35);
+}
+/** Gasbulder: een bolle gasfles met steekvlam */
+function gasfles(g: Geo, p: Pal) {
+  g.caps(1.35, 1.5, { p: [0, 2.15, 0], c: 0x1f8f8a, c2: 0x5fe0c8 }, 22); g.cyl(1.4, 1.5, 0.35, { p: [0, 0.25, 0], c: 0x1a4a5e }, 20); for (const y of [1.15, 3.0]) g.torus(1.36, 0.11, { p: [0, y, 0], r: [R / 2, 0, 0], c: 0xffc524 }, 24, 7);
+  bossFace(g, 2.62, 1.18, 0.8, { brow: 0x0f3a48, iris: 0x7a1cff }); g.cyl(0.42, 0.5, 0.4, { p: [0, 3.95, 0], c: 0xd3dbea }, 12); g.torus(0.62, 0.1, { p: [0, 4.2, 0], r: [R / 2, 0, 0], c: 0xff4a4a }, 16, 7); for (const q of [0, 1]) g.box(1.2, 0.12, 0.14, { p: [0, 4.2, 0], r: [0, q * R / 2, 0], c: 0xff4a4a }, 0.05, 1);
+  for (const [x, h] of [[0, 2.1], [-0.28, 1.4], [0.28, 1.5]]) g.flame(0.42, h, { p: [x, 4.25, 0], c: BLUE[0], c2: BLUE[2], glow: 0.95 }, 9); for (const s of [-1, 1]) g.flame(0.3, 1.1, { p: [s * 1.45, 1.1, 0.4], r: [0.3, 0, -s * 1.1], c: BLUE[0], c2: BLUE[1], glow: 0.9 }, 8); fists(g, 2.15, 2.2, 0.7, 0x1f8f8a, p);
+}
+/** Rookrubber: een stapel brandende autobanden */
+function banden(g: Geo, p: Pal) {
+  const y0 = [0.5, 1.4, 2.3, 3.2], r0 = [1.5, 1.42, 1.46, 1.25], x0 = [0, 0.14, -0.12, 0.08];
+  y0.forEach((y, i) => { g.torus(r0[i] * 0.72, 0.48, { p: [x0[i], y, 0], r: [R / 2, 0, 0], c: i % 2 ? 0x353a58 : 0x272b45 }, 22, 10); g.torus(r0[i] * 0.72 + 0.4, 0.075, { p: [x0[i], y + 0.2, 0], r: [R / 2, 0, 0], c: 0xe8edf5 }, 22, 5); for (let k = 0; k < 16; k++) { const a = (k / 16) * R * 2; g.box(0.16, 0.5, 0.14, { p: [x0[i] + Math.cos(a) * (r0[i] * 0.72 + 0.46), y, Math.sin(a) * (r0[i] * 0.72 + 0.46)], r: [0, -a, 0], c: 0x4a5078 }, 0.04, 1); } });
+  bossFace(g, 2.65, 1.46, 0.84, { brow: 0xff8a1c, iris: 0xff3c1e, mouthW: 0.9 }); hair(g, 3.4, 1.9, 5, 2.0, p); for (let k = 0; k < 7; k++) { const a = (k / 7) * R * 2; g.flame(0.34, 0.95, { p: [Math.cos(a) * 1.75, 0, Math.sin(a) * 1.4], c: p[0], c2: p[2] }, 7); } fists(g, 2.2, 1.9, 0.8, 0x353a58, p);
+}
+/** Barbebaas: een barbecue op poten met spies en burgertang */
+function barbecue(g: Geo, p: Pal) {
+  for (const [x, z] of [[-1, 0.7], [1, 0.7], [0, -1]]) g.cyl(0.1, 0.13, 1.7, { p: [x * 1.0, 0.8, z * 0.8], r: [z * -0.2, 0, x * 0.22], c: 0xaab4d0 }, 8);
+  g.add(new Geo().ball(1.75, { c: 0 }, 24, 14).build(), { p: [0, 2.2, 0], s: [1.08, 0.82, 0.95], c: 0xa81f34, c2: 0xff5a4a }); g.torus(1.82, 0.14, { p: [0, 2.75, 0], r: [R / 2, 0, 0], s: [1.04, 0.92, 1], c: 0x2a2f4c }, 26, 7);
+  for (let i = 0; i < 7; i++) g.caps(0.05, 3 - Math.abs(i - 3) * 0.45, { p: [0, 2.86, -1.2 + i * 0.4], r: [0, 0, R / 2], c: 0xd9e0f2 }, 5); bossFace(g, 2.28, 1.5, 0.8, { brow: 0x4a0f1c, iris: 0x2b0d12 });
+  hair(g, 2.8, 2.6, 6, 1.9, p, -0.2); for (const x of [-0.85, 0.85]) { g.caps(0.17, 0.7, { p: [x, 3.02, 0.9], r: [0, 0.3, R / 2], c: 0xc8603a, c2: 0xff9a5a }, 8); }
+  g.cyl(0.05, 0.05, 2.6, { p: [2.55, 2.9, 0.6], r: [0.1, 0, -0.25], c: 0xe8edf5 }, 6); for (const [i, c] of [0x5fd068, 0xff5a4a, 0xffc93a, 0xc8603a].entries()) g.ball(0.27, { p: [2.55 + i * 0.1, 3.0 + i * 0.42, 0.62], s: [1, 0.8, 1], c }, 9, 7); fists(g, 2.35, 2.0, 0.7, 0x8a1a2c, p);
+}
+/** Graaf Kaars: een druipende kaars in een gouden kandelaar */
+function kaars(g: Geo, p: Pal, w: number) {
+  const wax = [0xffe9d0, 0xd8f0ff, 0xffd0dc, 0xf2e2a8, 0xc8b8ff][w - 1]; g.cyl(2.0, 2.2, 0.3, { p: [0, 0.18, 0], c: 0xe8a81a, c2: 0xffd84a }, 24); g.torus(2.05, 0.14, { p: [0, 0.36, 0], r: [R / 2, 0, 0], c: 0xffe26a, glow: 0.2 }, 26, 7); g.torus(0.45, 0.12, { p: [2.4, 0.5, 0], c: 0xffd84a }, 14, 7);
+  g.cyl(1.2, 1.35, 3.5, { p: [0, 2.0, 0], c: wax, c2: 0xffffff }, 22); g.torus(1.12, 0.2, { p: [0, 3.75, 0], r: [R / 2, 0, 0], c: 0xffffff }, 22, 8);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * R * 2 + 0.2, h = 0.5 + ((i * 7) % 5) * 0.28; if (Math.sin(a) > 0.75) continue; g.caps(0.17, h, { p: [Math.cos(a) * 1.22, 3.6 - h / 2, Math.sin(a) * 1.22], c: 0xffffff, c2: wax }, 7); }
+  bossFace(g, 2.75, 1.12, 0.72, { brow: 0x5a3a1a, iris: 0xb0180c }); for (const s of [-1, 1]) g.tube([[s * 0.05, 1.72, 1.35], [s * 0.35, 1.8, 1.42], [s * 0.7, 1.68, 1.36], [s * 0.85, 1.9, 1.28]], 0.09, { c: 0x5a3a1a }, 10, 6);
+  g.cyl(0.07, 0.07, 0.5, { p: [0, 4.0, 0], c: 0x2a2f4c }, 6); g.flame(0.75, 2.5, { p: [0, 4.0, 0], c: p[0], c2: p[2], glow: 0.95 }, 14); g.flame(0.4, 1.4, { p: [0, 4.05, 0.32], c: 0xffffff, c2: p[0], glow: 1 }, 10); fists(g, 1.95, 2.2, 0.8, wax, p);
+}
+/** Draakvlam: een mollig draakje dat over de weg zwiert */
+function draak(g: Geo, p: Pal, w: number) {
+  const c = [0xd9362e, 0x7a3ac8, 0x3a8ad0, 0xb8481a, 0x5a3ae0][w - 1], c2 = [0xff8a4a, 0xc88aff, 0x9adcff, 0xffb04a, 0x9a8aff][w - 1], b = 0xffe2a0;
+  g.ball(1.35, { p: [0, 1.65, 0], s: [1, 1.05, 0.95], c, c2 }, 20, 14); g.ball(1.08, { p: [0, 1.5, 0.48], s: [0.9, 1, 0.8], c: b, c2: 0xfff4cf }, 16, 12); g.ball(1.2, { p: [0, 3.35, 0.35], s: [1.08, 0.88, 1], c, c2 }, 20, 14); g.ball(0.72, { p: [0, 2.95, 1.2], s: [1.2, 0.7, 0.8], c: c2 }, 14, 10);
+  bossFace(g, 3.65, 1.18, 0.66, { brow: c, iris: 0x2b0d12, mouthW: 1.05 }); for (const s of [-1, 1]) { g.ball(0.1, { p: [s * 0.32, 3.2, 1.8], c: 0x4a1020 }, 6, 5); g.cone(0.24, 1.0, { p: [s * 0.7, 4.45, 0.1], r: [-0.3, 0, -s * 0.35], c: b, c2: 0xffffff }, 8);
+    for (let i = 0; i < 3; i++) { g.caps(0.09, 1.5 - i * 0.2, { p: [s * (1.75 + i * 0.5), 2.7 - i * 0.18, -0.5], r: [0, 0, s * (0.9 + i * 0.22)], c, part: PART.wing }, 6); g.ball(0.62, { p: [s * (1.6 + i * 0.55), 2.5 - i * 0.15, -0.55], s: [0.8, 1.1, 0.12], c: p[1], c2: p[0], glow: 0.3, part: PART.wing }, 10, 7); }
+    g.ball(0.45, { p: [s * 0.7, 0.4, 0.5], s: [1, 0.75, 1.4], c }, 10, 7); g.caps(0.17, 0.5, { p: [s * 1.15, 1.75, 0.95], r: [1.0, 0, s * 0.4], c }, 7); }
+  for (let i = 0; i < 5; i++) g.cone(0.24 - i * 0.025, 0.55, { p: [0, 4.35 - i * 0.6, -0.65 - Math.sin(i * 0.8) * 0.65], r: [-0.8, 0, 0], c: b }, 5); g.tube([[0, 0.8, -1.0], [0.7, 0.6, -1.8], [1.7, 0.9, -1.7], [2.2, 1.7, -1.2]], 0.26, { c }, 12, 7); g.flame(0.45, 1.3, { p: [2.2, 1.75, -1.2], c: p[0], c2: p[2] }, 8);
+}
+export function miniBaas(kind: number, world: number) { const g = new Geo(), p = MPAL[world - 1]; [koning, gasfles, banden, barbecue, kaars, draak][kind - 1](g, p, world); return g.build(); }
+
+/* ---------- onderweg ---------- */
+/** Bewoner die om hulp zwaait */
+export function bewoner(shirt: number, hairC: number, dress = false) {
+  const g = new Geo(); g.detail = 1; const skin = 0xffc79a;
+  for (const s of [-1, 1]) { g.caps(0.09, 0.24, { p: [s * 0.11, 0.24, 0], c: dress ? skin : 0x3a4a8a }, 7); g.ball(0.1, { p: [s * 0.11, 0.06, 0.04], s: [1, 0.7, 1.4], c: 0x2a2d48 }, 7, 5); }
+  if (dress) g.cyl(0.17, 0.33, 0.5, { p: [0, 0.55, 0], c: shirt }, 12); g.caps(0.2, 0.2, { p: [0, 0.68, 0], c: shirt }, 10); g.ball(0.22, { p: [0, 1.1, 0], c: skin }, 12, 9); g.dome(0.245, { p: [0, 1.12, -0.03], c: hairC }, 0.55, 12, 5); if (dress) for (const s of [-1, 1]) g.ball(0.12, { p: [s * 0.24, 1.05, -0.08], c: hairC }, 7, 6);
+  for (const s of [-1, 1]) { g.caps(0.065, 0.42, { p: [s * 0.3, 1.06, 0], r: [0, 0, -s * 0.45], c: shirt, part: PART.arm, pivot: 0.8 }, 6); g.ball(0.085, { p: [s * 0.42, 1.36, 0], c: skin, part: PART.arm, pivot: 0.8 }, 7, 5); g.ball(0.03, { p: [s * 0.08, 1.12, 0.205], c: 0x2a1a1a }, 6, 5); }
+  g.ball(0.06, { p: [0, 1.0, 0.2], s: [1, 1.2, 0.5], c: 0x7a2a22 }, 7, 5); return g.build();
+}
+const hek = (g: Geo, w: number, y: number, z: number) => { for (let i = 0; i < 6; i++) g.box(w / 6 + 0.01, 0.3, 0.1, { p: [-w / 2 + (i + 0.5) * (w / 6), y, z], c: i % 2 ? 0xffffff : 0xff3b3b, glow: 0.15 }, 0.03, 1); };
+const knip = (g: Geo, x: number, y: number, z = 0) => g.ball(0.13, { p: [x, y, z], c: 0xffb02e, glow: 1 }, 8, 6);
+/** Vaste versperring per wereld, ongeveer 2 breed */
+export function blok(w: number) {
+  const g = new Geo(); g.detail = 1;
+  if (w === 1) { g.box(2.1, 0.7, 0.75, { p: [0, 0.35, 0], c: 0xc9ccd9, c2: 0xf2f3f8 }, 0.14); for (const x of [-0.75, 0.75]) g.box(0.12, 1.5, 0.12, { p: [x, 0.95, 0.1], c: 0x3a3f66 }, 0.03, 1); hek(g, 2.1, 1.35, 0.18); hek(g, 2.1, 0.9, 0.18); for (const x of [-0.75, 0.75]) knip(g, x, 1.78, 0.1); }
+  else if (w === 2) { for (const [x, y, c, r] of [[-0.52, 0.5, 0xd9944a, 0.05], [0.55, 0.5, 0xc07a35, -0.08], [0.0, 1.45, 0xe0a55c, 0.2]]) { g.box(0.98, 0.95, 0.95, { p: [x, y, 0], r: [0, r, 0], c }, 0.06, 1); for (const q of [-0.36, 0.36]) g.box(1.0, 0.13, 1.0, { p: [x, y + q, 0], r: [0, r, 0], c: 0x8a5426 }, 0.03, 1); } hek(g, 2.0, 0.5, 0.58); knip(g, 0, 2.05); }
+  else if (w === 3) { for (const [x, h, z, t] of [[-0.6, 1.5, 0, 0.15], [0.1, 2.1, -0.1, -0.05], [0.7, 1.3, 0.1, -0.2]]) g.add(new Geo().cyl(0.22, 0.52, h, { c: 0 }, 6).build(), { p: [x, h / 2, z], r: [0, x, t], c: 0x6ab8f2, c2: 0xe6fbff, glow: 0.25 }); g.ball(1.05, { p: [0, 0, 0], s: [1.05, 0.38, 0.7], c: 0xd3e4fa, c2: 0xffffff }, 12, 8); }
+  else if (w === 4) { for (const [y, z, l] of [[0.4, 0.3, 2.3], [0.4, -0.45, 2.1], [1.0, -0.08, 2.0]]) { g.cyl(0.38, 0.38, l, { p: [0, y, z], r: [0, 0, R / 2], c: 0x6a3f28, c2: 0x9a6238 }, 11); for (const s of [-1, 1]) g.cyl(0.3, 0.3, 0.05, { p: [s * l / 2, y, z], r: [0, 0, R / 2], c: 0xffc78a }, 11); } for (const [x, h] of [[-0.6, 0.8], [0.1, 1.15], [0.65, 0.7]]) g.flame(0.27, h, { p: [x, 1.25, 0], c: 0xffc52e, c2: 0xff3c1e }, 8); }
+  else { g.box(2.1, 0.35, 1.0, { p: [0, 0.18, 0], c: 0x2a335e }, 0.08); g.box(1.7, 1.1, 0.8, { p: [0, 0.9, 0], c: 0x4d5f96, c2: 0x8297d6 }, 0.14); hek(g, 1.7, 1.0, 0.45); for (const x of [-0.6, 0.6]) { g.cyl(0.13, 0.13, 0.6, { p: [x, 1.7, 0], c: 0xffc524 }, 9); g.ball(0.2, { p: [x, 2.05, 0], c: 0x5ff0e0, glow: 1 }, 9, 7); } }
+  return g.build();
+}
+/** Kar die heen en weer over de weg rijdt, met lading van de wereld */
+export function kar(w: number) {
+  const g = new Geo(); g.detail = 1; g.box(1.9, 0.3, 1.15, { p: [0, 0.5, 0], c: 0xffb02e, c2: 0xffd84a }, 0.1); hek(g, 1.8, 0.5, 0.58); for (const x of [-0.65, 0.65]) for (const z of [-0.5, 0.5]) { g.cyl(0.28, 0.28, 0.16, { p: [x, 0.28, z], r: [R / 2, 0, 0], c: 0x2a2d48 }, 12); g.cyl(0.12, 0.12, 0.18, { p: [x, 0.28, z], r: [R / 2, 0, 0], c: 0xdfe6ff }, 8); }
+  if (w === 1) { g.box(1.6, 0.95, 0.95, { p: [0, 1.1, 0], c: 0x2f9a68, c2: 0x5fd08a }, 0.12); g.box(1.7, 0.16, 1.05, { p: [0, 1.6, 0], c: 0x23774f }, 0.05, 1); for (const x of [-0.4, 0.3]) g.flame(0.3, 0.95, { p: [x, 1.62, 0], c: 0xffc52e, c2: 0xff3c1e }, 8); }
+  else if (w === 2) { for (const x of [-0.48, 0.48]) { g.cyl(0.42, 0.42, 1.0, { p: [x, 1.15, 0], c: x < 0 ? 0x2f6fd0 : 0xf2553d }, 13); for (const y of [0.85, 1.45]) g.torus(0.42, 0.05, { p: [x, y, 0], r: [R / 2, 0, 0], c: 0xffffff }, 13, 4); } }
+  else if (w === 3) { g.ball(0.72, { p: [0, 1.25, 0], c: 0xd8e8fb, c2: 0xffffff }, 14, 10); for (const x of [-0.7, 0.7]) g.ball(0.36, { p: [x, 0.95, 0.1], c: 0xd8e8fb, c2: 0xffffff }, 10, 7); }
+  else if (w === 4) { for (const [y, z] of [[0.95, 0.28], [0.95, -0.28], [1.42, 0]]) { g.cyl(0.29, 0.29, 1.8, { p: [0, y, z], r: [0, 0, R / 2], c: 0x7a4a30, c2: 0xa86a42 }, 10); for (const s of [-1, 1]) g.cyl(0.22, 0.22, 0.04, { p: [s * 0.91, y, z], r: [0, 0, R / 2], c: 0xffc78a }, 10); } g.flame(0.25, 0.8, { p: [0.2, 1.6, 0], c: 0xffc52e, c2: 0xff3c1e }, 8); }
+  else { g.cyl(0.85, 0.62, 0.95, { p: [0, 1.1, 0], c: 0x39406e, c2: 0x6f7cc9 }, 16); g.cyl(0.74, 0.74, 0.06, { p: [0, 1.57, 0], c: 0xffd83a, glow: 1 }, 16); g.torus(0.82, 0.09, { p: [0, 1.57, 0], r: [R / 2, 0, 0], c: 0xc9d3ff }, 18, 6); g.flame(0.35, 0.8, { p: [0, 1.55, 0], c: 0xffd83a, c2: 0xff3c1e }, 8); }
+  for (const s of [-1, 1]) knip(g, s * 0.9, 0.78, 0.5); return g.build();
+}
+/** Herkenningspunt boven of naast de weg, per wereld */
+export function boog(w: number) {
+  const g = new Geo(); g.detail = 1; const X = 4.6;
+  const lijn = (y: number, sag: number, n: number, f: (x: number, yy: number, i: number) => void, c = 0x3a3f66) => { g.tube(Array.from({ length: 7 }, (_, i) => { const t = i / 6 - 0.5; return [t * 2 * X, y - sag * (1 - 4 * t * t), 0] as [number, number, number]; }), 0.04, { c }, 14, 4); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5; f(t * 2 * X, y - sag * (1 - 4 * t * t), i); } };
+  const palen = (h: number, c: number, r = 0.13) => { for (const s of [-1, 1]) { g.cyl(r * 0.8, r, h, { p: [s * X, h / 2, 0], c }, 9); g.ball(r * 1.6, { p: [s * X, h, 0], c: 0xffd23a, glow: 0.4 }, 9, 7); } };
+  if (w === 1) { palen(5.6, 0x6a4a92); const F = [0xff5a6a, 0xffd23a, 0x3fc7b5, 0xffffff, 0x7a6aff]; lijn(5.5, 0.8, 13, (x, y, i) => g.cone(0.26, 0.55, { p: [x, y - 0.32, 0], r: [R, 0, 0], s: [1, 1, 0.25], c: F[i % 5], glow: 0.15 }, 4)); }
+  else if (w === 2) { for (const s of [-1, 1]) { for (const z of [-0.4, 0.4]) g.box(0.24, 6.2, 0.24, { p: [s * X, 3.1, z], c: 0xffb92e }, 0.05, 1); for (const y of [1.6, 3.4, 5.2]) g.box(0.2, 0.18, 0.9, { p: [s * X, y, 0], c: 0xe09a1a }, 0.04, 1); g.box(2.6, 0.3, 0.3, { p: [s * (X + 0.2), 6.3, 0], c: 0xffb92e }, 0.06, 1); g.cyl(0.04, 0.04, 1.2, { p: [s * 3.55, 5.6, 0], c: 0x3a3f66 }, 5); g.box(0.85, 0.7, 0.85, { p: [s * 3.75, 4.7, 0], c: s > 0 ? 0xf2553d : 0x2fb39a }, 0.08); knip(g, s * X, 6.6); } lijn(6.2, 0.7, 9, (x, y, i) => g.ball(0.1, { p: [x, y - 0.12, 0], c: i % 2 ? 0xffffff : 0xffd23a, glow: 1 }, 7, 5)); }
+  else if (w === 3) { palen(5.4, 0x7a4632); const F = [0xff5a5a, 0xffd23a, 0x5fd68a, 0x5ab8ff]; lijn(5.3, 0.9, 15, (x, y, i) => g.ball(0.13, { p: [x, y - 0.14, 0], c: F[i % 4], glow: 1 }, 8, 6)); g.cone(0.3, 0.5, { p: [0, 4.25, 0], c: 0xffd23a, glow: 0.8 }, 5); }
+  else if (w === 4) { for (const s of [-1, 1]) { g.caps(0.5, 5.4, { p: [s * 4.2, 2.6, 0], r: [0, 0, s * 0.42], c: 0x3a2622, c2: 0x6a4434 }, 9); for (let i = 0; i < 3; i++) { g.caps(0.13, 1.1, { p: [s * (4.3 - i * 0.7), 2.6 + i * 1.3, 0], r: [0.3, 0, s * (1.4 - i * 0.6)], c: 0x4a2e26 }, 6); g.flame(0.32, 1.05, { p: [s * (4.4 - i * 0.85), 2.2 + i * 1.4, 0.25], c: 0xffc52e, c2: 0xff3c1e, part: 0 }, 7); } } }
+  else { for (const s of [-1, 1]) { g.box(0.5, 6, 0.7, { p: [s * X, 3, 0], c: 0x4d5f96, c2: 0x8297d6 }, 0.1, 1); for (const [y, c, r] of [[5.7, 0x7f8fd6, 0.24], [5.1, 0xffb02e, 0.13]] as const) { g.cyl(r, r, 1.7, { p: [s * (X - 0.5), y, 0], r: [0, 0, R / 2], c }, 10); g.torus(r + 0.03, 0.08, { p: [s * 3.3, y, 0], r: [0, R / 2, 0], c: 0xdfe6ff }, 10, 5); } for (let i = 0; i < 4; i++) g.box(0.12, 0.7, 0.06, { p: [s * (X - 0.3), 1.2 + i * 1.0, 0.4], r: [0, 0, s * 0.6], c: 0x5ff0e0, glow: 1 }, 0.03, 1); } lijn(5.9, 0.6, 10, (x, y, i) => g.ball(0.11, { p: [x, y - 0.12, 0], c: i % 2 ? 0x5ff0e0 : 0xff7ab0, glow: 1 }, 7, 5)); }
   return g.build();
 }
 export function finish() { const g = new Geo(); for (const s of [-1, 1]) { g.cyl(0.24, 0.28, 4.2, { p: [s * 3.75, 2.1, 0], c: 0xe2303a, c2: 0xff5a4e }, 12); g.ball(0.4, { p: [s * 3.75, 4.35, 0], c: 0xffd23a, glow: 0.3 }, 12, 9); for (const y of [0.7, 1.7, 2.7]) g.cyl(0.29, 0.29, 0.34, { p: [s * 3.75, y, 0], c: 0xffffff }, 12); } g.box(7.3, 1.05, 0.3, { p: [0, 3.75, 0], c: 0xe2303a }, 0.14); for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) g.cube(0.42, 0.34, 0.34, { p: [-3.15 + i * 0.42, 3.58 + j * 0.34, 0.02], c: (i + j) % 2 ? 0xffffff : 0x232a52 }); return g.build(); }
