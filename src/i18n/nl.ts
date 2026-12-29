@@ -14,7 +14,7 @@ export const nl = {
   'hearts.title': 'Hartjes', 'hearts.full': 'Alle hartjes vol!', 'hearts.next': 'Volgend hartje over {t}', 'hearts.about': 'Level niet gehaald? Dat kost een hartje. Halverwege stoppen ook.', 'hearts.fill': 'Vul aan', 'hearts.film': 'Filmpje', 'hearts.ok': 'Oké',
   'leave.title': 'Zeker weten?', 'leave.text': 'Dit kost een hartje', 'leave.stop': 'Stoppen', 'leave.again': 'Opnieuw', 'leave.on': 'Verder spelen',
   'win.double': 'Winst ×2', 'praise.0': 'Lekker bezig!', 'praise.1': 'Geweldig!', 'praise.2': 'Onstuitbaar!',
-  'tip.2': 'Red de bewoners!', 'tip.4': 'Ontwijk de versperring!', 'tip.7': 'Pas op voor de kar!', 'tip.boss': 'Eindbaas!',
+  'tip.2': 'Blus de vuurkanonnen!', 'tip.3': 'Ontwijk de versperring!', 'tip.4': 'Pas op voor de kar!', 'tip.boss': 'Eindbaas!',
   'a11y.hearts': 'Hartjes: {n}', 'a11y.sound': 'Geluid', 'a11y.pause': 'Pauze', 'a11y.back': 'Terug', 'a11y.close': 'Sluiten', 'a11y.stars': '{n} sterren',
   'error.webgl': 'Dit toestel kan het spel helaas niet tonen (WebGL ontbreekt).',
 };

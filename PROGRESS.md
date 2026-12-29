@@ -22,3 +22,11 @@
 - Beeld: ploeg met verschillende helmen, levelaankondiging, complimenten bij goede reeksen, gebroken hart, slingers bij winst.
 - Snelheid: decor in de verte is eenvoudiger; zwaarste gemeten scène van 241 duizend naar 204 duizend driehoeken, 31 tot 37 tekenopdrachten, geen nieuwe shaders tijdens het spelen.
 - Alle 50 levels opnieuw afgestemd; de bots halen level 1 tot en met 80 en stilstaan wint nergens.
+
+## Sneller, spannender begin, rustiger kleuren
+
+- Looptempo 14 → 18 m/s bij gelijke afstand tussen de poorten, kortere levels en kortere overgangen.
+- Vuurkanon (`spuwer`): schiet vanaf level 1, nooit vlak voor een poort. Bewegende poorten vanaf level 1, wisselende poorten vanaf level 2, versperringen en karren vanaf level 3 en 4.
+- Decor, lucht en mist minder fel (`CALM` en `zacht()` in `worlds.ts`); de ploeg weer helemaal rood.
+- Nieuwe actiemuziek in mineur en steviger geluidseffecten (`audio.ts`), nagemeten met `node tools/geluid.mjs`.
+- Eindeloze levels iets lichter door het hogere tempo; botcampagne tot level 80 in orde.

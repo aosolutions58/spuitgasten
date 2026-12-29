@@ -6,10 +6,10 @@ import { idle } from './bot';
 import { Rng } from './rng';
 import type { AttackKind, GateDef, LevelDef, LevelEvent, MobKind } from './types';
 
-const MOB: Record<string, MobKind> = { v: 'vlam', s: 'vonk', g: 'groot', o: 'olie', f: 'vogel', h: 'lasser', b: 'sneeuwbal', x: 'vat' };
+const MOB: Record<string, MobKind> = { v: 'vlam', s: 'vonk', g: 'groot', o: 'olie', f: 'vogel', h: 'lasser', b: 'sneeuwbal', x: 'vat', c: 'spuwer' };
 /** hp en schade per monster, als deel van de verwachte slagkracht (per seconde) en ploeg op dat punt */
-const HP: Record<MobKind, number> = { vlam: 0.12, vonk: 0.06, groot: 0.85, olie: 0.26, vogel: 0.24, lasser: 0.6, sneeuwbal: 0, vat: 0.14, blok: 0, schuif: 0 };
-const DMG: Record<MobKind, number> = { vlam: 0.07, vonk: 0.06, groot: 0.34, olie: 0.15, vogel: 0.12, lasser: 0.22, sneeuwbal: 0, vat: 0, blok: 0, schuif: 0 };
+const HP: Record<MobKind, number> = { vlam: 0.12, vonk: 0.06, groot: 0.85, olie: 0.26, vogel: 0.24, lasser: 0.6, sneeuwbal: 0, vat: 0.14, blok: 0, schuif: 0, spuwer: 0.3 };
+const DMG: Record<MobKind, number> = { vlam: 0.07, vonk: 0.06, groot: 0.34, olie: 0.15, vogel: 0.12, lasser: 0.22, sneeuwbal: 0, vat: 0, blok: 0, schuif: 0, spuwer: 0.12 };
 const ATK: Record<string, AttackKind> = { B: 'ball', V: 'volley', L: 'lane', H: 'half', M: 'minions', S: 'sweep' };
 
 /** Golvende moeilijkheid: na een zwaar level volgt een makkelijker level. */
@@ -46,13 +46,13 @@ const weight = (t: string) => {
   if (/^[PC]\//.test(t)) return 0.45;
   if (/^[WS]\//.test(t)) return t[2] === 'z' ? 0.95 : 0.7;
   if (/^[a-zA-Z][~!]?$/.test(t)) return t[0] === 'e' || t[0] === 'u' ? 0.85 : 1;
-  const heavy = [...t.matchAll(/([goh])(\d+)/g)].reduce((a, m) => a + +m[2] * (m[1] === 'g' ? 0.3 : m[1] === 'h' ? 0.25 : 0.08), 0);
+  const heavy = [...t.matchAll(/([gohc])(\d+)/g)].reduce((a, m) => a + +m[2] * (m[1] === 'g' ? 0.3 : m[1] === 'h' ? 0.25 : m[1] === 'c' ? 0.12 : 0.08), 0);
   return Math.min(1.7, 0.95 + heavy);
 };
 /** Vult de bouwtekening aan met kleine poorten en groepjes, zodat er steeds iets te doen is. */
 function fill(src: string[], id: number, end: string): string[] {
   const r = new Rng(id * 53 + 11), body = src.join(' '), out = src.map((t) => [t]);
-  const kinds = ['v3/i', 'v4/v', 'v4/b']; if (/\bs|\+s/.test(body)) kinds.push('s4/i', 's5/z'); if (/o\d/.test(body)) kinds.push('o2/i'); if (/f\d/.test(body)) kinds.push('f1');
+  const kinds = ['v3/i', 'v4/v', 'v4/b']; if (/\bs|\+s/.test(body)) kinds.push('s4/i', 's5/z'); if (/o\d/.test(body)) kinds.push('o2/i'); if (/f\d/.test(body)) kinds.push('f1'); if (id > 2) kinds.push('c1', 'c1+v3/i'); if (id > 5) kinds.push('c2');
   const spots = src.map((t, i) => (/^[a-zA-Z][~!]?$|^[A-Z]\//.test(t) ? -1 : i)).filter((i) => i >= 0);
   // elk level krijgt zijn eigen extra's: bewoners redden, wegversperringen, schuivende karren, muntsporen
   extras(id).forEach((x, k, a) => out[spots[Math.min(spots.length - 1, Math.floor(((k + 0.55) / a.length) * spots.length))]].push(x));
@@ -60,8 +60,8 @@ function fill(src: string[], id: number, end: string): string[] {
   const goal = (runTime(id, end) * CFG.crew.speed - 48) / CFG.pace.gap; let sum = src.reduce((a, t) => a + weight(t), 0);
   for (let k = 0; sum + 0.9 < goal && k < 12; k++) {
     // steeds om en om verdelen over het level
-    const at = spots[Math.floor(((k * 0.618 + 0.3) % 1) * spots.length)], g = r.chance(id > 50 ? 0.95 : 0.65) ? 'u' : 'e', m = r.pick(kinds);
-    out[at].push(g, m); sum += weight(g) + weight(m);
+    const at = spots[Math.floor(((k * 0.618 + 0.3) % 1) * spots.length)], g = r.chance(id > 50 ? 0.95 : 0.65) ? 'u' : 'e', m = r.pick(kinds), s = id > 1 && r.chance(0.35) ? '~' : '';
+    out[at].push(g + s, m); sum += weight(g) + weight(m);
   }
   return out.flat();
 }
@@ -70,10 +70,9 @@ function fill(src: string[], id: number, end: string): string[] {
 function extras(id: number): string[] {
   const s = id % 2 ? 'l' : 'r', o = id % 2 ? 'r' : 'l';
   if (id === 1) return ['C/z'];
-  if (id < 4) return ['P/' + s, 'C/z', 'P/' + o];
-  if (id === 4) return ['W/' + s, 'C/' + o, 'W/' + o];
-  if (id < 7) return id === 5 ? ['P/' + s, 'C/z'] : ['C/' + s, 'W/z', 'P/' + o];
-  if (id === 7) return ['S/m', 'C/z', 'S/m'];
+  if (id === 2) return ['P/' + s, 'C/z', 'P/' + o];
+  if (id === 3) return ['W/' + s, 'C/' + o, 'W/z', 'P/' + s];
+  if (id === 4) return ['S/m', 'C/' + s, 'W/' + o, 'S/m'];
   switch (id % 7) {
     case 0: return ['S/m', 'C/z', 'S/m', 'P/' + s];
     case 1: return ['P/' + s, 'P/' + o, 'C/z', 'P/' + s];
@@ -111,7 +110,7 @@ export function buildLevel(id: number, blueprint: string, world: number, tune: T
     const at = Math.round(z * 10) / 10;
     if (/^[WSPC]\//.test(tok)) {
       const side = tok[2] === 'l' ? -1 : tok[2] === 'r' ? 1 : 0;
-      if (tok[0] === 'W') for (const [j, q] of (side ? [side] : [lastSide ? 1 : -1, lastSide ? -1 : 1]).entries()) events.push({ t: 'mob', z: at + j * 13, x: q * 2.0, k: 'blok', hp: 1, dmg: 0 });
+      if (tok[0] === 'W') for (const [j, q] of (side ? [side] : [lastSide ? 1 : -1, lastSide ? -1 : 1]).entries()) events.push({ t: 'mob', z: at + j * 17, x: q * 2.0, k: 'blok', hp: 1, dmg: 0 });
       else if (tok[0] === 'S') events.push({ t: 'mob', z: at + 1, x: 0, k: 'schuif', hp: 1, dmg: 0 });
       else if (tok[0] === 'P') { const v = Math.max(1, round(c * 0.06)); for (let j = 0; j < 3; j++) events.push({ t: 'item', z: at + j * 2.2, x: side * (2.5 - (j % 2) * 0.5), k: 'bewoner', v }); c += v * 1.5; }
       else for (let j = 0; j < 8; j++) events.push({ t: 'item', z: Math.round((at + j * 1.6) * 10) / 10, x: Math.round((side ? side * 2.1 : tok[2] === 'z' ? Math.sin(j * 0.8) * 2 : 0) * 100) / 100, k: 'munt', v: 1 });
@@ -122,7 +121,7 @@ export function buildLevel(id: number, blueprint: string, world: number, tune: T
       const plus = (f: number): GateDef => ({ k: 'add', v: Math.max(1, round(c * f * rng.range(0.85, 1.15) + 1)) });
       const min = (f: number): GateDef => ({ k: 'add', v: -Math.max(2, round(G * f * rng.range(0.85, 1.15) + c * 0.1)) });
       // echt fout: ook met water erop verlies je hier een flink deel van de ploeg
-      const bad = (f: number): GateDef => ({ k: 'add', v: -Math.max(2, round((c * f * hard + G * 0.9) * rng.range(0.9, 1.15))) });
+      const bad = (f: number): GateDef => ({ k: 'add', v: -Math.max(2, round((c * f * hard * 0.75 + G * 0.85) * rng.range(0.9, 1.15))) });
       const lock = (r: GateDef, s: number): GateDef => ({ k: 'lock', v: Math.max(3, round(c * pw * rt * s * Math.min(1.15, diff + 0.1))), r });
       const P: GateDef = { k: 'power', v: CFG.gates.powerBonus }, R: GateDef = { k: 'rate', v: CFG.gates.rateBonus };
       const x = (v: number): GateDef => ({ k: 'mul', v });
@@ -145,7 +144,7 @@ export function buildLevel(id: number, blueprint: string, world: number, tune: T
         default: throw new Error(`Onbekende poort ${tok} in level ${id}`);
       }
       const ev: Extract<LevelEvent, { t: 'gates' }> = { t: 'gates', z: at, l, r };
-      if (tok[1] === '~') ev.move = 0.85;
+      if (tok[1] === '~') ev.move = Math.min(1.35, 0.95 + id * 0.02);
       if (tok[1] === '!') ev.swap = 1.6;
       events.push(ev);
       // verwacht pad: de beste kant, met een redelijke hoeveelheid water erop
@@ -159,12 +158,12 @@ export function buildLevel(id: number, blueprint: string, world: number, tune: T
     } else {
       let off = 0;
       for (const part of tok.split('+')) {
-        const m = /^([vsgofhbx])(\d+)(?:\/([a-z]))?$/.exec(part);
+        const m = /^([vsgofhbxc])(\d+)(?:\/([a-z]))?$/.exec(part);
         if (!m) throw new Error(`Onbekend monster ${part} in level ${id}`);
         const k = MOB[m[1]], n = +m[2];
         const dps = c * pw * rt;
         const crowd = 1 / Math.pow(Math.max(1, n / (k === 'vlam' || k === 'vonk' ? 5 : 1)), 0.45);
-        for (const [fx, fz] of formation(m[3] ?? '', n, rng)) {
+        for (const [fx, fz] of k === 'spuwer' ? Array.from({ length: n }, (_, j): [number, number] => [(m[3] === 'l' ? -1 : m[3] === 'r' ? 1 : (i + j) % 2 ? -1 : 1) * 2.2, j * 5]) : formation(m[3] ?? '', n, rng)) {
           const hp = Math.max(1, Math.round(dps * HP[k] * diff * crowd));
           events.push({ t: 'mob', z: Math.round((at + fz + (k === 'vat' ? 1.6 : off)) * 10) / 10, x: Math.round(Math.max(-2.7, Math.min(2.7, k === 'vat' && n === 1 ? 0 : fx)) * 100) / 100, k, hp: k === 'vat' ? Math.max(1, Math.round(dps * HP.vat)) : hp, dmg: k === 'vat' ? Math.max(3, Math.round(dps * 0.55)) : Math.max(1, Math.round(c * DMG[k] * (0.75 + diff * 0.3) * crowd)) });
         }
@@ -198,7 +197,7 @@ export function buildLevel(id: number, blueprint: string, world: number, tune: T
 }
 
 const ENDLESS_G = ['a', 'n', 'N', 'm', 'p', 'r', 'q', 'k', 'L', 'a~', 'n~', 'm~', 'a!', 'm!', 'k!'];
-const ENDLESS_M = ['v10/b', 'v8/v', 's10/z', 'g2+v4/i', 'g3/i', 'o4/v', 'x2+v9/c', 'f5', 'h2', 'h1+g1', 'b2/z', 'v6/l+v6/r', 'g2+f2', 'o3/i+f2', 'x1+g2'];
+const ENDLESS_M = ['v10/b', 'v8/v', 's10/z', 'g2+v4/i', 'g3/i', 'o4/v', 'x2+v9/c', 'f5', 'h2', 'h1+g1', 'b2/z', 'v6/l+v6/r', 'g2+f2', 'o3/i+f2', 'x1+g2', 'c2+v6/v', 'c3', 'c2+g1'];
 /** Eindeloze levels na level 50, altijd hetzelfde per nummer. */
 const cache = new Map<number, LevelDef>();
 export function endlessLevel(id: number): LevelDef {
@@ -224,6 +223,6 @@ function endlessTry(id: number, salt: number): LevelDef {
   const end = id % 10 === 0 ? 'baas ' + r.pick(['V S H B M', 'H B L S M', 'L V B H S']) : r.chance(0.6) ? 'mini ' + r.pick(['VB', 'LB', 'HV', 'VLH']) : 'golf';
   return buildLevel(id, parts.join(' ') + ' | ' + end, 1 + (Math.floor((id - 1) / 10) % 5), { ...endlessTune(end), salt });
 }
-function endlessTune(end: string): Tuning { return end[0] === 'b' ? { end: 0.62, mob: 0.55, stars: [60, 160] } : end[0] === 'm' ? { end: 0.85, mob: 0.62, stars: [60, 160] } : { end: 0.8, mob: 0.62, stars: [60, 160] }; }
+function endlessTune(end: string): Tuning { return end[0] === 'b' ? { end: 0.62, mob: 0.42, stars: [60, 160] } : end[0] === 'm' ? { end: 0.75, mob: 0.45, stars: [60, 160] } : { end: 0.55, mob: 0.42, stars: [60, 160] }; }
 export const worldOf = (id: number) => 1 + (Math.floor((id - 1) / 10) % 5);
 export const blueprint = (id: number) => BLUEPRINTS[id - 1];

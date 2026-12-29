@@ -29,10 +29,10 @@ export function play(level: LevelDef, stats: RunStats, skill: Skill, seed: numbe
       let x = sim.x; const R = crewRadius(sim.count);
       const g: Gate | undefined = sim.gates.find((q) => !q.done && q.z > sim.z);
       const gd = g ? g.z - sim.z : 99;
-      const mobs = sim.mobs.filter((m) => !m.dead && !solid(m.k) && m.z > sim.z - 0.5 && m.z - sim.z < 19 && want(aim, m.id, p.aim)).sort((a, b) => a.z - b.z);
-      const it = sim.items.find((q) => !q.done && q.k !== 'munt' && q.z > sim.z && q.z - sim.z < 16);
+      const mobs = sim.mobs.filter((m) => !m.dead && !solid(m.k) && m.z > sim.z - 0.5 && m.z - sim.z < 22 && want(aim, m.id, p.aim)).sort((a, b) => a.z - b.z);
+      const it = sim.items.find((q) => !q.done && q.k !== 'munt' && q.z > sim.z && q.z - sim.z < 20);
       const m = mobs[0];
-      if (g && gd < 17 && (!m || m.z > g.z || gd < 7)) {
+      if (g && gd < 21 && (!m || m.z > g.z || gd < 9)) {
         let side = value(g.r, gd) > value(g.l, gd) ? 1 : 0;
         if (g.swap) { const flips = Math.floor((sim.time + gd / CFG.crew.speed) / g.swap) - Math.floor(sim.time / g.swap); if (flips % 2) side = 1 - side; }
         if (want(choice, g.id, p.wrong)) side = 1 - side;
@@ -41,8 +41,8 @@ export function play(level: LevelDef, stats: RunStats, skill: Skill, seed: numbe
       } else if (m) x = m.x;
       else if (it) x = it.x;
       else if (sim.boss) x = sim.boss.x;
-      for (const b of sim.mobs) if (solid(b.k) && !b.hold && b.z - sim.z < 15 && b.z > sim.z - 1 && want(dodge, b.id, p.dodge)) x = (b.k === 'schuif' ? slideX(b.t + (b.z - sim.z) / CFG.crew.speed, b.phase) : b.x) > 0 ? -3 : 3;
-      const z = sim.zones.filter((q) => want(dodge, q.id, p.dodge)).sort((a, b) => (a.T - a.t) - (b.T - b.t))[0];
+      for (const b of sim.mobs) if (solid(b.k) && !b.hold && (!g || b.z < g.z + 1) && b.z - sim.z < 19 && b.z > sim.z - 1 && want(dodge, b.id, p.dodge)) x = (b.k === 'schuif' ? slideX(b.t + (b.z - sim.z) / CFG.crew.speed, b.phase) : b.x) > 0 ? -3 : 3;
+      const z = sim.zones.filter((q) => (sim.boss || gd > 8 || q.z < sim.z + gd - 4) && want(dodge, q.id, p.dodge)).sort((a, b) => (a.T - a.t) - (b.T - b.t))[0];
       if (z) {
         const near = Math.abs(z.x - sim.x) < z.r + R + 0.2;
         if (z.k === 'half') x = z.x < 0 ? 3 : -3; else if (near) x = z.x > 0.1 ? z.x - z.r - R - 0.2 : z.x < -0.1 ? z.x + z.r + R + 0.2 : sim.x > 0 ? 3 : -3;

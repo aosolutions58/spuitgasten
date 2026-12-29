@@ -14,6 +14,8 @@ export class Geo {
   detail = 2;
   /** decor in de verte: rechte hoeken, dat zie je daar niet */
   plain = false;
+  /** Rustiger kleuren: deel grijs en deel gezamenlijke tint, zodat het decor achtergrond blijft */
+  calm = 0; tint = new THREE.Color(0xffffff);
   private seg(n: number) { return this.detail < 1 ? Math.max(5, Math.ceil(n * 0.62)) : n; }
   private pos: number[] = []; private nor: number[] = []; private col: number[] = []; private g: number[] = []; private idx: number[] = [];
   private org = new THREE.Matrix4(); private hasOrg = false;
@@ -29,7 +31,8 @@ export class Geo {
     for (let i = 0; i < P.count; i++) {
       col.set(o.c); if (o.c2 !== undefined) col.lerp(colB.set(o.c2), Math.min(1, Math.max(0, (P.getY(i) - y0) / h)));
       v.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-      this.pos.push(v.x, v.y, v.z); this.nor.push(n.x, n.y, n.z); this.col.push(col.r, col.g, col.b);
+      this.pos.push(v.x, v.y, v.z); this.nor.push(n.x, n.y, n.z); if (this.calm) { const l = col.r * 0.3 + col.g * 0.55 + col.b * 0.15, k = o.glow ? this.calm * 0.5 : this.calm; const t = this.tint, tl = t.r * 0.3 + t.g * 0.55 + t.b * 0.15 + 0.001; col.r += ((l * t.r) / tl - col.r) * k; col.g += ((l * t.g) / tl - col.g) * k; col.b += ((l * t.b) / tl - col.b) * k; }
+      this.col.push(col.r, col.g, col.b);
       this.g.push(o.glow ?? 0, o.part ?? 0, o.pivot ?? 0);
     }
     if (geo.index) for (let i = 0; i < geo.index.count; i++) this.idx.push(base + geo.index.getX(i)); else for (let i = 0; i < P.count; i++) this.idx.push(base + i);

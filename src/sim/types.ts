@@ -4,7 +4,7 @@ export type GateDef =
   | { k: 'rate'; v: number }
   | { k: 'power'; v: number }
   | { k: 'lock'; v: number; r: GateDef };
-export type MobKind = 'vlam' | 'vonk' | 'groot' | 'olie' | 'vogel' | 'lasser' | 'sneeuwbal' | 'vat' | 'blok' | 'schuif';
+export type MobKind = 'vlam' | 'vonk' | 'groot' | 'olie' | 'vogel' | 'lasser' | 'sneeuwbal' | 'vat' | 'blok' | 'schuif' | 'spuwer';
 export type ItemKind = 'kraan' | 'drone' | 'bewoner' | 'munt';
 export type AttackKind = 'ball' | 'lane' | 'half' | 'minions' | 'volley' | 'sweep';
 

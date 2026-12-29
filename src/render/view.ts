@@ -47,7 +47,7 @@ export class View {
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); const c = this.sun.shadow.camera; c.left = -7.5; c.right = 7.5; c.top = 17; c.bottom = -8; c.near = 1; c.far = 50; this.sun.shadow.bias = -0.0012; this.sun.shadow.normalBias = 0.03; this.sun.shadow.intensity = 0.55;
     const add = (f: Fx) => { sc.add(f.mesh); return f; };
     this.crewHi = add(new Fx(M.firefighter(2), this.fxMat, 46, false)); this.crewLo = add(new Fx(M.firefighter(0), this.fxMat, 90, false)); this.crew = this.crewHi; this.crewSh = add(new Fx(M.crewShadow(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 62));
-    this.mobFx = { vlam: add(new Fx(M.vlam(), this.fxMat, 70)), vonk: add(new Fx(M.vonk(), this.fxMat, 40)), groot: add(new Fx(M.groot(), this.fxMat, 12)), olie: add(new Fx(M.olie(), this.fxMat, 20)), vogel: add(new Fx(M.vogel(), this.fxMat, 20)), lasser: add(new Fx(M.lasser(), this.fxMat, 10)), sneeuwbal: add(new Fx(M.sneeuwbal(), this.fxMat, 10)), vat: add(new Fx(M.vat(), this.fxMat, 14)), blok: null!, schuif: null! };
+    this.mobFx = { vlam: add(new Fx(M.vlam(), this.fxMat, 70)), vonk: add(new Fx(M.vonk(), this.fxMat, 40)), groot: add(new Fx(M.groot(), this.fxMat, 12)), olie: add(new Fx(M.olie(), this.fxMat, 20)), vogel: add(new Fx(M.vogel(), this.fxMat, 20)), lasser: add(new Fx(M.lasser(), this.fxMat, 10)), sneeuwbal: add(new Fx(M.sneeuwbal(), this.fxMat, 10)), vat: add(new Fx(M.vat(), this.fxMat, 14)), spuwer: add(new Fx(M.spuwer(), this.fxMat, 12)), blok: null!, schuif: null! };
     for (let w = 1; w <= 5; w++) this.weg.push({ blok: new Fx(M.blok(w), this.fxMat, 8), schuif: new Fx(M.kar(w), this.fxMat, 6) }); this.useWorld(0);
     this.folk = [M.bewoner(0xff5a8a, 0x5a3220, true), M.bewoner(0x2fb39a, 0x2a2030), M.bewoner(0xffb02e, 0xd8572a)].map((g) => add(new Fx(g, this.fxMat, 14))); this.munt = add(new Fx(M.coin(), this.fxMat, 60, false));
     this.hyd = add(new Fx(M.hydrant(), this.fxMat, 4)); this.dro = add(new Fx(M.drone(), this.fxMat, 4)); this.balls = add(new Fx(M.fireball(), this.fxMat, 12, false)); this.rollers = add(new Fx(M.roller(), this.fxMat, 8)); this.snowRollers = this.mobFx.sneeuwbal;
@@ -213,7 +213,7 @@ export class View {
       const o = this.members[i], sl = slot(i); const back = (1.5 - sl.z) * 0.33; const k = 1 - Math.exp(-dt * Math.max(12, 48 - back * 26)); o.x += (x + sl.x - o.x) * k;
       o.vs += (1 - o.s) * 210 * dt; o.vs *= Math.exp(-dt * 13); o.s += o.vs * dt; const s = Math.max(0.01, o.s);
       const ph = this.run + o.ph, hop = ch ? Math.abs(Math.sin(this.cheer * 7 + o.ph)) * 0.42 : home ? Math.max(0, Math.sin(this.t * 4.6 + i * 1.3) - 0.35) * 0.13 : Math.abs(Math.sin(ph)) * 0.1 * sp, idle = Math.sin(this.t * 3 + o.ph) * 0.012;
-      const zz = -(z + sl.z); this.crew.push(mat(o.x, hop, zz, moving ? -0.09 : 0, -this.lean * 0.9 + turn, -this.lean, s, s * (1 + idle), s), ph, 0, ch ? 0.35 : home ? 0.06 : 0.15 + 0.8 * sp, (i ? (i % 9 === 4 ? 1 : i % 13 === 7 ? 2 : 0) : 0) + (i % 5 === 2 || i % 7 === 5 ? 0.25 : 0));
+      const zz = -(z + sl.z); this.crew.push(mat(o.x, hop, zz, moving ? -0.09 : 0, -this.lean * 0.9 + turn, -this.lean, s, s * (1 + idle), s), ph, 0, ch ? 0.35 : home ? 0.06 : 0.15 + 0.8 * sp, (i % 5 === 2 || i % 7 === 5 ? 0.25 : 0));
       this.crewSh.push(m4);
       this.decals.push(0, o.x, zz + 0.05, 0.85 * s, 0.75 * s, 0x15183a, 0, 0.42);
     }
@@ -250,6 +250,7 @@ export class View {
       else if (m.k === 'lasser') { y = 0.25 + Math.sin(ph * 0.5) * 0.12; s *= 1.15; }
       else if (m.k === 'schuif') { rz = Math.cos(m.t * CFG.mobs.schuif.pace + m.phase) * -0.07; y = Math.abs(Math.sin(this.t * 13)) * 0.025; this.decals.push(2, 0, z, 6.4, 1.5, 0xffb02e, 0); }
       else if (m.k === 'sneeuwbal') { y = 1.0; rx = m.t * 3.2; }
+      else if (m.k === 'spuwer') { const k = m.awake ? Math.min(1, m.hold / CFG.mobs.spuwer.every) : 0.4, kick = Math.max(0, 1 - k * 5), load = Math.max(0, k * 2 - 1); s *= 1.2; sy = 1 - kick * 0.28 + load * 0.1; sx = 1 + kick * 0.2 - load * 0.05; if (m.awake && kick > 0.8 && m.t > 0.5) this.particles.emit('puff', 1, x, 2, z + 0.4, { c: [0xffe2c0, 0xffffff], v: 1.4, up: 2, s: 0.28, T: 0.45, g: -1 }); }
       else if (m.k === 'vat') { rz = m.hit ? Math.sin(this.t * 70) * 0.05 : 0; }
       if (hit > 0.05 && m.k !== 'vat') { sx *= 1 + hit * 0.12; sy *= 1 - hit * 0.12; }
       this.mobFx[m.k].push(mat(x, y, z, rx, solid(m.k) || m.k === 'vat' ? 0 : ry, rz, s * sx, s * sy, s * sx), m.phase, solid(m.k) ? 0 : hit * 0.8, 0);
@@ -280,7 +281,7 @@ export class View {
     this.balls.begin(); this.rollers.begin(); this.marks.begin();
     for (const q of sim.zones) {
       const k = q.t / q.T; const z0 = -sim.z;
-      if (q.k === 'ball') { this.marks.push(1, q.x, -q.z, q.r * 2.35, q.r * 2.35, 0xff2a1a, k); const f = Math.max(0, (k - 0.25) / 0.75); if (k > 0.25) { const y = lerp(4.2, 0.4, f) + Math.sin(f * Math.PI) * 3.2, x = lerp(q.sx, q.x, f), z = -lerp(q.sz, q.z, f); this.balls.push(mat(x, y, z, this.t * 8, 0, 0, 1.25), 0, 0, 0); if (Math.random() < 0.6) this.particles.emit('spark', 1, x, y, z, { c: FIRE, v: 0.6, up: 0.6, s: 0.14, T: 0.4, g: 1 }); } }
+      if (q.k === 'ball') { this.marks.push(1, q.x, -q.z, q.r * 2.35, q.r * 2.35, 0xff2a1a, k); const f = sim.boss ? Math.max(0, (k - 0.25) / 0.75) : k; if (k > 0.25 || !sim.boss) { const y = lerp(sim.boss ? 4.2 : 1.9, 0.4, f) + Math.sin(f * Math.PI) * 3.2, x = lerp(q.sx, q.x, f), z = -lerp(q.sz, q.z, f); this.balls.push(mat(x, y, z, this.t * 8, 0, 0, 1.25), 0, 0, 0); if (Math.random() < 0.6) this.particles.emit('spark', 1, x, y, z, { c: FIRE, v: 0.6, up: 0.6, s: 0.14, T: 0.4, g: 1 }); } }
       else { const w = q.k === 'half' ? 3.3 : q.r * 2.1; this.marks.push(2, q.x, z0 - 3.2, w, 15, 0xff2a1a, k); const f = Math.max(0, (k - 0.3) / 0.7); if (k > 0.3) { const z = -lerp(q.sz, sim.z, f); const n = q.k === 'half' ? 2 : 1; for (let i = 0; i < n; i++) { const x = q.x + (i - (n - 1) / 2) * 1.6; const snow = sim.level.world === 3; if (snow) this.snowRollers.push(mat(x, 0.95, z, this.t * 9, 0, 0, n > 1 ? 0.8 : 0.95)); else this.rollers.push(mat(x, 0.7, z, this.t * 9, 0, 0, n > 1 ? 0.85 : 1, 1.05, 1.05)); } if (Math.random() < 0.5) this.particles.emit('puff', 1, q.x, 0.2, z, { c: 0xffd9b8, v: 1, up: 1, s: 0.25, T: 0.4, spread: q.r }); } }
     }
     this.balls.end(); this.rollers.end(); this.marks.end();

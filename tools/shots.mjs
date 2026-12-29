@@ -37,5 +37,6 @@ for (let w = 1; w <= 5; w++) for (let m = 0; m < 3; m++) jobs['sfeer' + w + m] =
 jobs.hartjes = async () => { const p = await open({ ...S(6), lives: 2, lifeFrom: Date.now() - 6e5 }); await adv(p, 'step(30)'); await snap(p, 'hartstart'); await p.click('[data-a=hearts]'); await p.waitForTimeout(900); await snap(p, 'hartjes'); };
 jobs.weg = async () => { const p = await open(S(3)); await adv(p, 'g.play(3); step(300); g.pause(); step(1)'); await p.click('.on [data-a=home]'); await p.waitForTimeout(600); await snap(p, 'weg'); };
 jobs.welkom = async () => { const p = await open(S(4)); await adv(p, 'g.play(4); step(50)'); await p.waitForTimeout(700); await snap(p, 'welkom'); };
+zoo('kanon', 4, "M('spuwer',-2.2,24);M('spuwer',2.2,31);M('vlam',0,26); s.gates.push({id:900,z:s.z+42,l:{k:'add',v:9},r:{k:'mul',v:2},move:1.1,swap:0,div:0,acc:[0,0],hit:[0,0],done:false,flip:false,near:false}); step(85)");
 const names = want.length ? want : Object.keys(jobs); let i = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (i < names.length) { const n = names[i++]; try { await jobs[n](); } catch (e) { errs.push(n + ': ' + e.message); } } }));
 await b.close(); console.log(errs.length ? 'FOUTEN:\n' + [...new Set(errs)].join('\n').slice(0, 3000) : 'geen consolefouten');

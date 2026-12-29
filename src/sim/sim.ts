@@ -183,10 +183,14 @@ export class Sim {
       if (m.dead) continue;
       m.hit = Math.max(0, m.hit - dt * 7);
       const d = m.z - this.z;
-      if (!m.awake) { if (d < CFG.mobs.wake || m.k === 'schuif') m.awake = true; else continue; }
+      if (!m.awake) { if (d < (m.k === 'spuwer' ? CFG.mobs.spuwer.from : CFG.mobs.wake) || m.k === 'schuif') m.awake = true; else continue; }
       m.t += dt;
       const c = CFG.mobs[m.k];
       if (m.k === 'vat' || m.k === 'blok') { /* staat stil */ }
+      else if (m.k === 'spuwer') {
+        const K = CFG.mobs.spuwer; m.hold += dt;
+        if (m.hold >= K.every && d > K.until && this.phase === 'run') { if (this.shoot(m, this.x + this.rng.range(-0.5, 0.5), 1.05, K.hit)) m.hold = 0; }
+      }
       else if (m.k === 'schuif') m.x = slideX(m.t, m.phase);
       else if (m.k === 'sneeuwbal') m.z -= CFG.mobs.sneeuwbal.speed * dt;
       else if (m.k === 'vogel') { m.z -= CFG.mobs.vogel.speed * dt; m.x = Math.sin(m.t * 2.1 + m.phase) * 2.5; }
@@ -195,7 +199,7 @@ export class Sim {
         if (d < L.hover && m.hold < L.stay && this.phase === 'run') {
           m.hold += dt; m.z = this.z + L.hover;
           m.x += Math.sign(Math.sin(m.t * 0.9 + m.phase)) * 1.1 * dt; m.x = clamp(m.x, -2.5, 2.5);
-          if (Math.floor(m.hold / L.every) !== Math.floor((m.hold - dt) / L.every)) this.addZone('ball', this.x + this.rng.range(-0.5, 0.5), CFG.crew.speed * CFG.boss.warn + this.z, 1.0, CFG.boss.warn, m.x, m.z, CFG.boss.ballHit * 0.6);
+          if (Math.floor(m.hold / L.every) !== Math.floor((m.hold - dt) / L.every)) this.shoot(m, this.x + this.rng.range(-0.5, 0.5), 1.0, CFG.boss.ballHit * 0.6);
         } else m.z -= 2.4 * dt;
       } else {
         const s = (c as { speed: number; chase: number });
@@ -341,6 +345,12 @@ export class Sim {
     this.zones.push(zn); this.events.push({ e: 'warn', z: zn });
   }
 
+  /** Schieten onderweg, maar eerlijk: nooit vlak voor of op een poort, want dan kun je niet kiezen én ontwijken. */
+  private shoot(m: Mob, x: number, r: number, hit: number) {
+    const z = this.z + CFG.crew.speed * CFG.boss.warn; if (this.gates.some((g) => !g.done && g.z > z - 9 && g.z < z + 13)) return false;
+    this.addZone('ball', clamp(x, -2.8, 2.8), z, r, CFG.boss.warn, m.x, m.z, hit); return true;
+  }
+
   private doZones(dt: number) {
     for (const q of this.zones) {
       q.t += dt;
@@ -349,7 +359,7 @@ export class Sim {
         : q.k === 'half' ? (x: number) => (q.x < 0 ? x < 0.05 : x > -0.05) : (x: number) => Math.abs(x - q.x) < q.r + 0.1;
       const f = this.frac(test);
       const rage = this.boss && this.boss.t > CFG.boss.enrageAfter ? 1.8 : 1;
-      const n = f > 0 ? this.lose(Math.max(1, this.count * f * q.hit * rage), q.x, q.z, test) : 0;
+      const n = f > 0 ? this.lose(this.boss ? Math.max(1, this.count * f * q.hit * rage) : Math.min(this.count - 1, this.count * f * q.hit), q.x, q.z, test) : 0;
       this.events.push({ e: 'land', z: q, n });
       if (this.phase === 'lost') return;
     }

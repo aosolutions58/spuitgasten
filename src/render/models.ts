@@ -93,6 +93,14 @@ export function sneeuwbal() {
   for (let i = 0; i < 12; i++) { const a = i * 2.4, y = 1 - (i / 11) * 2, r = Math.sqrt(Math.max(0, 1 - y * y)); g.ball(0.26, { p: [Math.cos(a) * r * 0.88, y * 0.88, Math.sin(a) * r * 0.88], c: i % 3 ? 0xf4faff : 0xbfdcf7 }, 7, 5); }
   return g.build();
 }
+/** Vuurkanon: ketel op wielen met boos gezicht en open loop naar de speler */
+export function spuwer() {
+  const g = new Geo(); g.detail = 1; g.box(1.1, 0.24, 0.9, { p: [0, 0.3, 0], c: 0x3a2a38 }, 0.08);
+  for (const s of [-1, 1]) { g.cyl(0.34, 0.34, 0.16, { p: [s * 0.62, 0.34, 0], r: [0, 0, R / 2], c: 0x2a2d48 }, 12); g.cyl(0.14, 0.14, 0.2, { p: [s * 0.62, 0.34, 0], r: [0, 0, R / 2], c: 0xffb02e }, 8); }
+  g.ball(0.58, { p: [0, 0.86, -0.05], c: 0x3d3550, c2: 0x6f6288 }, 16, 12); g.torus(0.56, 0.07, { p: [0, 0.86, -0.05], r: [R / 2, 0, 0], c: 0xffb02e }, 18, 6);
+  g.cyl(0.36, 0.28, 0.62, { p: [0, 1.36, 0.12], r: [0.35, 0, 0], c: 0x3d3550, c2: 0x5a4f72 }, 14); g.torus(0.35, 0.08, { p: [0, 1.64, 0.22], r: [R / 2 + 0.35, 0, 0], c: 0xffb02e }, 16, 6); g.cyl(0.29, 0.29, 0.05, { p: [0, 1.66, 0.23], r: [0.35, 0, 0], c: 0xff8a1c, glow: 1 }, 12);
+  for (const [x, h] of [[0, 0.8], [-0.14, 0.5], [0.14, 0.55]]) g.flame(0.19, h, { p: [x, 1.62, 0.2], c: 0xffd83a, c2: 0xff3c1e }, 8); face(g, 0.92, 0.46, 0.95, { mad: 0.55, brow: 0xff8a1c, iris: 0xc81f1f }); return g.build();
+}
 export function vat() {
   const g = new Geo(); g.cyl(0.44, 0.44, 1.0, { p: [0, 0.52, 0], c: 0xc81f2a, c2: 0xff4a3a }, 16);
   for (const y of [0.06, 0.36, 0.68, 0.99]) g.torus(0.445, 0.04, { p: [0, y, 0], r: [R / 2, 0, 0], c: 0x8e1420 }, 16, 5);
@@ -267,9 +275,9 @@ export function boog(w: number) {
   const g = new Geo(); g.detail = 1; const X = 4.6;
   const lijn = (y: number, sag: number, n: number, f: (x: number, yy: number, i: number) => void, c = 0x3a3f66) => { g.tube(Array.from({ length: 7 }, (_, i) => { const t = i / 6 - 0.5; return [t * 2 * X, y - sag * (1 - 4 * t * t), 0] as [number, number, number]; }), 0.04, { c }, 14, 4); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5; f(t * 2 * X, y - sag * (1 - 4 * t * t), i); } };
   const palen = (h: number, c: number, r = 0.13) => { for (const s of [-1, 1]) { g.cyl(r * 0.8, r, h, { p: [s * X, h / 2, 0], c }, 9); g.ball(r * 1.6, { p: [s * X, h, 0], c: 0xffd23a, glow: 0.4 }, 9, 7); } };
-  if (w === 1) { palen(5.6, 0x6a4a92); const F = [0xff5a6a, 0xffd23a, 0x3fc7b5, 0xffffff, 0x7a6aff]; lijn(5.5, 0.8, 13, (x, y, i) => g.cone(0.26, 0.55, { p: [x, y - 0.32, 0], r: [R, 0, 0], s: [1, 1, 0.25], c: F[i % 5], glow: 0.15 }, 4)); }
+  if (w === 1) { palen(5.6, 0x6a4a92); const F = [0xe8505a, 0xf4efe8, 0xe8505a, 0xf4efe8, 0xe8505a]; lijn(5.5, 0.8, 13, (x, y, i) => g.cone(0.26, 0.55, { p: [x, y - 0.32, 0], r: [R, 0, 0], s: [1, 1, 0.25], c: F[i % 5], glow: 0.15 }, 4)); }
   else if (w === 2) { for (const s of [-1, 1]) { for (const z of [-0.4, 0.4]) g.box(0.24, 6.2, 0.24, { p: [s * X, 3.1, z], c: 0xffb92e }, 0.05, 1); for (const y of [1.6, 3.4, 5.2]) g.box(0.2, 0.18, 0.9, { p: [s * X, y, 0], c: 0xe09a1a }, 0.04, 1); g.box(2.6, 0.3, 0.3, { p: [s * (X + 0.2), 6.3, 0], c: 0xffb92e }, 0.06, 1); g.cyl(0.04, 0.04, 1.2, { p: [s * 3.55, 5.6, 0], c: 0x3a3f66 }, 5); g.box(0.85, 0.7, 0.85, { p: [s * 3.75, 4.7, 0], c: s > 0 ? 0xf2553d : 0x2fb39a }, 0.08); knip(g, s * X, 6.6); } lijn(6.2, 0.7, 9, (x, y, i) => g.ball(0.1, { p: [x, y - 0.12, 0], c: i % 2 ? 0xffffff : 0xffd23a, glow: 1 }, 7, 5)); }
-  else if (w === 3) { palen(5.4, 0x7a4632); const F = [0xff5a5a, 0xffd23a, 0x5fd68a, 0x5ab8ff]; lijn(5.3, 0.9, 15, (x, y, i) => g.ball(0.13, { p: [x, y - 0.14, 0], c: F[i % 4], glow: 1 }, 8, 6)); g.cone(0.3, 0.5, { p: [0, 4.25, 0], c: 0xffd23a, glow: 0.8 }, 5); }
+  else if (w === 3) { palen(5.4, 0x7a4632); const F = [0xffe08a, 0xffc070, 0xffe08a, 0xffc070]; lijn(5.3, 0.9, 15, (x, y, i) => g.ball(0.13, { p: [x, y - 0.14, 0], c: F[i % 4], glow: 1 }, 8, 6)); g.cone(0.3, 0.5, { p: [0, 4.25, 0], c: 0xffd23a, glow: 0.8 }, 5); }
   else if (w === 4) { for (const s of [-1, 1]) { g.caps(0.5, 5.4, { p: [s * 4.2, 2.6, 0], r: [0, 0, s * 0.42], c: 0x3a2622, c2: 0x6a4434 }, 9); for (let i = 0; i < 3; i++) { g.caps(0.13, 1.1, { p: [s * (4.3 - i * 0.7), 2.6 + i * 1.3, 0], r: [0.3, 0, s * (1.4 - i * 0.6)], c: 0x4a2e26 }, 6); g.flame(0.32, 1.05, { p: [s * (4.4 - i * 0.85), 2.2 + i * 1.4, 0.25], c: 0xffc52e, c2: 0xff3c1e, part: 0 }, 7); } } }
   else { for (const s of [-1, 1]) { g.box(0.5, 6, 0.7, { p: [s * X, 3, 0], c: 0x4d5f96, c2: 0x8297d6 }, 0.1, 1); for (const [y, c, r] of [[5.7, 0x7f8fd6, 0.24], [5.1, 0xffb02e, 0.13]] as const) { g.cyl(r, r, 1.7, { p: [s * (X - 0.5), y, 0], r: [0, 0, R / 2], c }, 10); g.torus(r + 0.03, 0.08, { p: [s * 3.3, y, 0], r: [0, R / 2, 0], c: 0xdfe6ff }, 10, 5); } for (let i = 0; i < 4; i++) g.box(0.12, 0.7, 0.06, { p: [s * (X - 0.3), 1.2 + i * 1.0, 0.4], r: [0, 0, s * 0.6], c: 0x5ff0e0, glow: 1 }, 0.03, 1); } lijn(5.9, 0.6, 10, (x, y, i) => g.ball(0.11, { p: [x, y - 0.12, 0], c: i % 2 ? 0x5ff0e0 : 0xff7ab0, glow: 1 }, 7, 5)); }
   return g.build();

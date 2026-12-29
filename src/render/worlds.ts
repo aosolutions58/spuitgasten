@@ -38,7 +38,10 @@ const LICHT: (Partial<World> & { weer: Weer })[][] = [
     { weer: 'vonken', sky: [[0, '#12061f'], [0.3, '#5a1440'], [0.6, '#f0502f']], fog: 0x8a2f4a, sun: 0xffc0b0, sunI: 2.8, hemiS: 0xe0a8d0, hemiG: 0x5a3a7a, hemiI: 1.9, rim: 0xff6a4a } ],
 ];
 export const moodOf = (id: number) => { const p = (id - 1) % 10; return p === 9 ? 3 : Math.floor(p / 3) % 3; };
-export const sfeer = (w: number, mood: number): Sfeer => ({ ...WORLDS[w], ...LICHT[w][mood] });
+const zacht = (c: string) => { const n = parseInt(c.slice(1), 16), v = [n >> 16, (n >> 8) & 255, n & 255], l = v[0] * 0.3 + v[1] * 0.55 + v[2] * 0.15; return '#' + v.map((q) => Math.round(q + (l - q) * 0.3).toString(16).padStart(2, '0')).join(''); };
+const zachtN = (n: number) => parseInt(zacht('#' + n.toString(16).padStart(6, '0')).slice(1), 16);
+/** Lucht en mist iets minder fel dan in de tabel, zodat de ploeg en de vijanden eruit springen. */
+export const sfeer = (w: number, mood: number): Sfeer => { const s = { ...WORLDS[w], ...LICHT[w][mood] }; return { ...s, sky: s.sky.map(([o, c]) => [o, zacht(c)]), fog: zachtN(s.fog), hemiS: zachtN(s.hemiS), hemiG: zachtN(s.hemiG) }; };
 
 function roadBase(g: Geo, w: World, i: number, k: number) {
   const mid = -(k + 0.5) * CHUNK; g.at(0, 0, 0).cube(7.7, 0.2, CHUNK, { p: [0, -0.1, mid], c: w.road });
@@ -91,9 +94,10 @@ const SETS: { near: [P, number][]; mid: P[]; far: P[]; ground: P[] }[] = [
   { near: [[lamp(0x6ff5ff), 11], [pipes, 8], [drums, 9], [fence(0x6f7cc9), 5]], mid: [plant, tank, plant], far: [stack, plant, tank], ground: [drums] },
 ];
 
+const CALM = 0.52, TINT = [0xc79aa0, 0x9fb4c8, 0xb4c0dc, 0x8f9a78, 0x7f86b8];
 /** Bouwt een strook decor in stukken, zodat wat buiten beeld is niet getekend wordt. */
 export function buildStrip(i: number, detail = 1) {
-  const gs = Array.from({ length: CHUNKS }, () => { const g = new Geo(); g.detail = detail; g.plain = !detail; return g; }), w = WORLDS[i], r = new Rng(900 + i), set = SETS[i];
+  const gs = Array.from({ length: CHUNKS }, () => { const g = new Geo(); g.detail = detail; g.plain = !detail; g.calm = CALM; g.tint.set(TINT[i]); return g; }), w = WORLDS[i], r = new Rng(900 + i), set = SETS[i];
   gs.forEach((g, k) => roadBase(g, w, i, k));
   const put = (p: P, x: number, y: number, z: number, ry: number, s = 1) => { const g = gs[Math.min(CHUNKS - 1, Math.floor(z / CHUNK))]; g.at(x, y, -z, ry, s); p(g, r); };
   for (const s of [-1, 1]) {

@@ -77,7 +77,7 @@ export class UI {
   }
   /** Korte aankondiging bij de start: level, plek en wat er nieuw is. */
   banner(id: number, def: LevelDef) {
-    const w = this.s.play.querySelector('.welkom') as HTMLElement, k = 'tip.' + id, tip = def.end.t === 'boss' ? t('tip.boss') : id === 2 || id === 4 || id === 7 ? t(k as TextKeyX) : '';
+    const w = this.s.play.querySelector('.welkom') as HTMLElement, k = 'tip.' + id, tip = def.end.t === 'boss' ? t('tip.boss') : id >= 2 && id <= 4 ? t(k as TextKeyX) : '';
     w.innerHTML = `<b class="out">${t('home.level', { n: id })}</b><small class="out">${tip || t(('world.' + def.world) as TextKeyX)}</small>`; w.classList.remove('on'); void w.offsetWidth; w.classList.toggle('on', id > 1);
   }
   praise(n: number) { const l = this.s.play.querySelector('.lof') as HTMLElement; l.textContent = t(('praise.' + n) as TextKeyX); l.classList.remove('on'); void l.offsetWidth; l.classList.add('on'); }

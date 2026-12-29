@@ -45,7 +45,7 @@ export class Game {
     // Het startscherm toont het echte begin van het volgende level, met je eigen ploeg.
     this.state = 'home'; const id = this.level = this.save.level, w = worldOf(id); this.result = null; this.slow = this.stop = this.endT = 0; this.drag = null;
     this.sim = new Sim(levelDef(id), statsFor(this.save.up), Math.floor(Math.random() * 1e4)); this.sim.prepare();
-    this.view.reset(this.sim, 'home'); this.ui.show('home'); audio.duck(0.75); audio.music(true, w); audio.water(0, 0);
+    this.view.reset(this.sim, 'home'); this.ui.show('home'); audio.duck(0.75); audio.music(true, w, false, true); audio.water(0, 0);
   }
   openMap() { this.state = 'map'; this.ui.show('map'); }
   // --- hartjes ---
@@ -146,7 +146,7 @@ export class Game {
     const L = this.sim.level, id = this.level, replay = id < this.save.level, stars = won ? starsFor(L, this.sim.count) : 0, s = this.save;
     const boss = this.sim.boss; const prog = boss ? 0.8 + 0.2 * (1 - boss.hp / boss.max) : this.sim.progress * 0.8; const pick = Math.round((this.sim.coins - this.paidCoins) * CFG.coins.pick * (1 + Math.min(50, id) / 25) * (replay ? CFG.coins.replay : 1)); this.paidCoins = this.sim.coins; const coins = reward(L, won, stars, prog, replay) + pick;
     s.coins += coins; if (won) { s.stars[id] = Math.max(s.stars[id] ?? 0, stars); if (!replay) { s.level = id + 1; s.fails = 0; } } else { if (!replay) s.fails++; this.payHeart(); }
-    this.persist(); this.state = won ? 'won' : 'lost'; this.result = { coins, stars }; this.endT = won ? (L.end.t === 'boss' ? 2.3 : 1.3) : 0.4; this.drag = null; audio.water(0, 0); audio.music(false); if (won) setTimeout(() => audio.win(), L.end.t === 'boss' ? 700 : 150); else audio.lose(); haptics.light(); this.ui.leavePlay();
+    this.persist(); this.state = won ? 'won' : 'lost'; this.result = { coins, stars }; this.endT = won ? (L.end.t === 'boss' ? 2.1 : 0.95) : 0.4; this.drag = null; audio.water(0, 0); audio.music(false); if (won) setTimeout(() => audio.win(), L.end.t === 'boss' ? 700 : 150); else audio.lose(); haptics.light(); this.ui.leavePlay();
   }
 
   /** Meet de beeldsnelheid en schakel zo nodig terug in kwaliteit. */

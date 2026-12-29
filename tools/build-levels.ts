@@ -20,15 +20,15 @@ const SPOTS = [-2.6, -1.65, -0.8, -0.01, 0.01, 0.8, 1.65, 2.6];
 const still = (l: LevelDef) => { const st = statsFor(expectedUpgrades(l.id)); return SPOTS.filter((x) => idle(l, st, x)).length; };
 function tune(i: number) {
   // acht varianten proberen tot stilstaan nergens wint en het verschil in kunde klopt
-  let pick = tuneSalt(i, 0); for (let s = 1; s < 8 && (pick.st > 0 || pick.gs < target(i + 1) - 0.06 || pick.sl < floor(i + 1) - 0.06); s++) { const t = tuneSalt(i, s); const score = (q: typeof t) => q.st * 2 + Math.max(0, target(i + 1) - q.gs) * 4 + Math.max(0, floor(i + 1) - q.sl) * 4; if (score(t) < score(pick)) pick = t; }
+  let pick = tuneSalt(i, 0); for (let s = 1; s < 6 && (pick.st > 0 || pick.gs < target(i + 1) - 0.06 || pick.sl < floor(i + 1) - 0.06); s++) { const t = tuneSalt(i, s); const score = (q: typeof t) => q.st * 2 + Math.max(0, target(i + 1) - q.gs) * 4 + Math.max(0, floor(i + 1) - q.sl) * 4; if (score(t) < score(pick)) pick = t; }
   return { best: pick.best, line: pick.line };
 }
 function tuneSalt(i: number, salt: number) {
   const id = i + 1; let mob = 1, best: LevelDef | null = null, gs = 0, sl = 0, end = 1;
   const make = (e: number, st: [number, number] = [1, 1]) => buildLevel(id, BLUEPRINTS[i], worldOf(id), { end: e, mob, stars: st, salt });
   // zo zwaar als eerlijk kan: het loopstuk krijgt de helft van de foutmarge, het einde de rest
-  const low = BLUEPRINTS[i].includes('| baas') ? 0.95 : BLUEPRINTS[i].includes('| mini') ? 0.8 : 0.7; // een baas of laatste golf moet altijd iets voorstellen
-  let ml = 0.5, mh = 2.2; for (let k = 0; k < 6; k++) { mob = (ml + mh) / 2; if (rate(make(low), 'goed') >= target(id) * 0.6 + 0.4 && rate(make(low), 'slordig') >= floor(id) + 0.05) ml = mob; else mh = mob; } mob = ml;
+  const low = BLUEPRINTS[i].includes('| baas') ? 0.8 : BLUEPRINTS[i].includes('| mini') ? 0.65 : 0.55; // een baas of laatste golf moet altijd iets voorstellen
+  let ml = 0.35, mh = 2.2; for (let k = 0; k < 6; k++) { mob = (ml + mh) / 2; if (rate(make(low), 'goed') >= target(id) * 0.6 + 0.4 && rate(make(low), 'slordig') >= floor(id) + 0.05) ml = mob; else mh = mob; } mob = ml;
   const boss = BLUEPRINTS[i].includes('| baas'), wave = BLUEPRINTS[i].includes('| golf');
   let lo = low, hi = wave ? 4 : boss ? 1.6 : 1.7; // bovengrens houdt gevechten kort genoeg
   for (let k = 0; k < 7; k++) { const m = (lo + hi) / 2; if (rate(make(m), 'goed') >= target(id) && rate(make(m), 'slordig') >= floor(id)) lo = m; else hi = m; }
