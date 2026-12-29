@@ -52,5 +52,5 @@
 
 ## Tweede link
 
-- De repo `aosolutions58/hydrosquad` bouwt deze code met `BASE=/hydrosquad/` en zet hem op https://aosolutions58.github.io/hydrosquad/. Dat gebeurt elke dag vanzelf; na een nieuwe versie direct via `gh workflow run pages.yml -R aosolutions58/hydrosquad`.
+- De repo `aosolutions58/hydrosquad` bouwt deze code met `BASE=/hydrosquad/` en zet hem op https://aosolutions58.github.io/hydrosquad/. Dat gebeurt elke dag vanzelf; na een nieuwe versie direct via `gh workflow run pages.yml -R aosolutions58/hydrosquad --ref main`.
 - Beide links delen dezelfde opslag in de browser, dus ook de voortgang. De offline-cache is per link apart (`vite.config.ts`).
