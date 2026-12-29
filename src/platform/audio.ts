@@ -27,8 +27,9 @@ function synth(freq: number, t0: number, dur: number, vol: number, cut: number, 
 const MARGE = 0.25, VOL = 0.42, lus = (bpm: number, maten: number) => (maten * 240) / bpm;
 const LUS = { start: lus(92, 8), straat: lus(122, 16), nacht: lus(146, 16), turbo: lus(134, 16) };
 export type Nummer = keyof typeof LUS;
-/** Elk level een ander nummer */
-export const nummerVan = (level: number): Nummer => (['straat', 'nacht', 'turbo'] as const)[(level - 1) % 3];
+/** Per wereld twee nummers die bij de sfeer passen, om en om; grote bazen (elk tiende level) krijgen altijd het felste. */
+const SFEER: [Nummer, Nummer][] = [['straat', 'turbo'], ['nacht', 'straat'], ['turbo', 'nacht'], ['straat', 'turbo'], ['nacht', 'turbo']];
+export const nummerVan = (level: number, wereld: number): Nummer => (level % 10 === 0 ? 'turbo' : SFEER[(wereld - 1) % 5][(level - 1) % 2]);
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 let want = '', nu: { key: string; name: Nummer; src: AudioBufferSourceNode; g: GainNode; t0: number } | null = null;
 function laad(key: string) {

@@ -70,7 +70,7 @@ export class Game {
   /** Eén keer per poging verder waar je was; het hartje krijg je terug. */
   private goOn() {
     if (!this.canGoOn()) return; this.continued = true; if (this.paid) { hearts.gain(this.save); this.paid = false; } if (this.level === this.save.level && this.save.fails) this.save.fails--; this.persist();
-    this.sim.revive(CFG.again.share); this.view.revive(this.sim); this.state = 'play'; this.result = null; this.endT = 0; this.acc = 0; this.last = performance.now(); this.drag = null; this.good = 0; this.ui.show('play'); audio.pickup(); audio.duck(1); audio.music(nummerVan(this.sim.level.id), !!this.sim.boss); haptics.success();
+    this.sim.revive(CFG.again.share); this.view.revive(this.sim); this.state = 'play'; this.result = null; this.endT = 0; this.acc = 0; this.last = performance.now(); this.drag = null; this.good = 0; this.ui.show('play'); audio.pickup(); audio.duck(1); audio.music(nummerVan(this.sim.level.id, this.sim.level.world), !!this.sim.boss); haptics.success();
   }
   private paidCoins = 0;
 
@@ -80,7 +80,7 @@ export class Game {
     if (seamless) { this.sim.setStats(st); this.view.begin(); }
     else { this.sim = new Sim(def, st, Math.floor(Math.random() * 1e4)); this.sim.prepare(); this.view.reset(this.sim, 'play'); }
     this.state = 'play'; this.frames = []; this.acc = 0; this.stop = this.slow = 0; this.result = null; this.good = 0; this.drag = null; this.paid = this.continued = false; this.paidCoins = 0;
-    this.ui.show('play'); this.ui.hand(id === 1 && !this.save.seen); this.ui.banner(id, def); audio.duck(1); audio.prepare('start', nummerVan(id), nummerVan(id) + '-baas'); audio.music(nummerVan(id)); 
+    this.ui.show('play'); this.ui.hand(id === 1 && !this.save.seen); this.ui.banner(id, def); audio.duck(1); audio.prepare('start', nummerVan(id, def.world), nummerVan(id, def.world) + '-baas'); audio.music(nummerVan(id, def.world)); 
   }
   pause() { if (this.state !== 'play') return; this.state = 'pause'; this.drag = null; this.ui.show('pause'); audio.water(0, 0); audio.duck(0.35); }
   resume() { if (this.state !== 'pause') return; this.state = 'play'; this.ui.show('play'); audio.duck(1); this.last = performance.now(); this.acc = 0; }
@@ -137,7 +137,7 @@ export class Game {
       case 'contact': audio.hurt(); haptics.light(); if (e.k === 'blok' || e.k === 'schuif') { audio.crack(); haptics.heavy(); } if (e.k === 'groot' || e.k === 'blok' || e.k === 'schuif') this.ui.flash('rood', 0.3); break;
       case 'blast': audio.boom(); haptics.heavy(); break; case 'item': if (e.k === 'munt') { audio.coin(this.sim.coins % 8); this.ui.coin(this.sim.coins); } else if (e.k === 'bewoner') { audio.good(2 + (Math.round(e.z) % 3)); haptics.light(); } else { audio.pickup(); haptics.medium(); } break;
       case 'warn': audio.warn(); break; case 'land': audio.boom(e.z.k === 'ball' ? 0.45 : 0.75); if (e.n) { haptics.medium(); this.ui.flash('rood', 0.22); } break;
-      case 'bossin': audio.roar(); audio.music(nummerVan(this.sim.level.id), true); haptics.heavy(); this.ui.bossIn(); break; case 'enrage': audio.roar(); break;
+      case 'bossin': audio.roar(); audio.music(nummerVan(this.sim.level.id, this.sim.level.world), true); haptics.heavy(); this.ui.bossIn(); break; case 'enrage': audio.roar(); break;
       case 'bossdead': this.ui.bossDead(); audio.boom(); audio.sizzle(true); haptics.success(); this.hitstop(CFG.feel.hitstopBig); if (!this.reduced && this.sim.level.end.t === 'boss') this.slow = CFG.feel.slowmoTime; this.ui.flash('wit', this.reduced ? 0.2 : 0.7); break;
       case 'win': this.finish(true); break; case 'lose': this.finish(false); break;
     }

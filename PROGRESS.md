@@ -34,5 +34,5 @@
 ## Echte muzieknummers
 
 - `tools/muziek.py` (Python met numpy, plus ffmpeg) maakt eigen nummers: `start`, `straat` (funk), `nacht` (trap) en `turbo` (elektro), de laatste drie ook als zwaardere `-baas`-versie. Uitvoer in `public/muziek`, samen 2,7 MB, ook offline.
-- Elk level een ander nummer (`nummerVan` in `audio.ts`); bij een baas loopt het nummer in de maat over in de zware versie.
+- Per wereld twee passende nummers om en om, grote bazen altijd `turbo` (`nummerVan` in `audio.ts`); bij een baas loopt het nummer in de maat over in de zware versie.
 - Mix afgesteld op telefoonspeakers; sterkte na te meten met `node tools/geluid.mjs`.
