@@ -1,6 +1,6 @@
-/** Alle Nederlandse teksten. Voor Engels: kopieer dit bestand naar en.ts en vertaal de waarden. */
+/** Nederlandse teksten; dit bestand bepaalt welke teksten er zijn. Nieuwe taal: kopieer en.ts, vertaal en voeg toe in index.ts. */
 export const nl = {
-  'app.title': 'Spuitgasten', 'app.top': 'SPUIT', 'app.bottom': 'GASTEN',
+  'app.title': 'Hydro Squad', 'app.top': 'HYDRO', 'app.bottom': 'SQUAD',
   'home.play': 'Speel', 'home.level': 'Level {n}', 'home.boss': 'Eindbaas', 'home.map': 'Levels', 'home.max': 'Max',
   'up.crew': 'Ploeg', 'up.power': 'Druk', 'up.rate': 'Pomp', 'up.lvl': 'Lv {n}',
   'gate.rate': 'POMP', 'gate.power': 'DRUK', 'item.hydrant': 'BRANDKRAAN!', 'item.drone': 'BLUSDRONE!',
@@ -19,3 +19,4 @@ export const nl = {
   'error.webgl': 'Dit toestel kan het spel helaas niet tonen (WebGL ontbreekt).',
 };
 export type TextKey = keyof typeof nl;
+export type Texts = Record<TextKey, string>;

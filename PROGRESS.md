@@ -36,3 +36,10 @@
 - `tools/muziek.py` (Python met numpy, plus ffmpeg) maakt eigen nummers: `start`, `straat` (funk), `nacht` (trap) en `turbo` (elektro), de laatste drie ook als zwaardere `-baas`-versie. Uitvoer in `public/muziek`, samen 2,7 MB, ook offline.
 - Per wereld twee passende nummers om en om, grote bazen altijd `turbo` (`nummerVan` in `audio.ts`); bij een baas loopt het nummer in de maat over in de zware versie.
 - Mix afgesteld op telefoonspeakers; sterkte na te meten met `node tools/geluid.mjs`.
+
+## Hydro Squad: nieuwe naam en drie talen
+
+- Het spel heet nu **Hydro Squad**. De repo, de link, de opslagsleutel (`spuitgasten.v1`) en het lettertypebestand houden bewust de oude naam: gedeelde links en voortgang blijven zo werken.
+- Nederlands, Engels en Turks (`src/i18n`). De taal volgt het toestel; onbekende talen krijgen Engels. Uitproberen kan met `?taal=tr`.
+- Lettertype en letterkaart uitgebreid met Turkse letters. `node tools/talen.mjs` controleert in elke taal of alle tekst past.
+- Nog te doen: de Turkse teksten laten nalezen door iemand die goed Turks spreekt.

@@ -1,0 +1,20 @@
+import type { Texts } from './nl';
+export const en: Texts = {
+  'app.title': 'Hydro Squad', 'app.top': 'HYDRO', 'app.bottom': 'SQUAD',
+  'home.play': 'Play', 'home.level': 'Level {n}', 'home.boss': 'Boss', 'home.map': 'Levels', 'home.max': 'Max',
+  'up.crew': 'Crew', 'up.power': 'Power', 'up.rate': 'Pump', 'up.lvl': 'Lv {n}',
+  'gate.rate': 'PUMP', 'gate.power': 'POWER', 'item.hydrant': 'HYDRANT!', 'item.drone': 'WATER DRONE!',
+  'world.1': 'Sunset City', 'world.2': 'The Harbor', 'world.3': 'Snow Village', 'world.4': 'Fire Forest', 'world.5': 'Night Factory', 'world.endless': 'Endless',
+  'boss.1': 'Roaring Tower', 'boss.2': 'Captain Flame', 'boss.3': 'Meltman', 'boss.4': 'Fire Oak', 'boss.5': 'Furnace Boss', 'mini.1': 'Fire King', 'mini.2': 'Gas Rumbler', 'mini.3': 'Smoky Tire', 'mini.4': 'Grill Boss', 'mini.5': 'Count Candle', 'mini.6': 'Dragonflame',
+  'map.title': 'Levels', 'map.locked': 'Beat level 50 first',
+  'pause.title': 'Paused', 'pause.resume': 'Continue', 'pause.restart': 'Restart', 'pause.quit': 'Quit',
+  'win.title': 'Fire out!', 'win.boss': 'Boss beaten!', 'win.crew': 'Crew left', 'win.next': 'Next', 'win.home': 'Home',
+  'lose.title': 'So close!', 'lose.text': 'You reached {n}%', 'lose.boss': 'Boss at {n}%', 'lose.retry': 'Try again', 'lose.home': 'Upgrade',
+  'lose.on': 'Continue', 'lose.onsub': 'with half the crew',
+  'hearts.title': 'Hearts', 'hearts.full': 'All hearts full!', 'hearts.next': 'Next heart in {t}', 'hearts.about': 'Failing a level costs a heart. So does quitting halfway.', 'hearts.fill': 'Refill', 'hearts.film': 'Video', 'hearts.ok': 'OK',
+  'leave.title': 'Are you sure?', 'leave.text': 'This costs a heart', 'leave.stop': 'Quit', 'leave.again': 'Restart', 'leave.on': 'Keep playing',
+  'win.double': 'Reward ×2', 'praise.0': 'Nice going!', 'praise.1': 'Awesome!', 'praise.2': 'Unstoppable!',
+  'tip.2': 'Put out the fire cannons!', 'tip.3': 'Dodge the roadblock!', 'tip.4': 'Watch out for the cart!', 'tip.boss': 'Boss fight!',
+  'a11y.hearts': 'Hearts: {n}', 'a11y.sound': 'Sound', 'a11y.pause': 'Pause', 'a11y.back': 'Back', 'a11y.close': 'Close', 'a11y.stars': '{n} stars',
+  'error.webgl': 'Sorry, this device cannot run the game (WebGL is missing).',
+};

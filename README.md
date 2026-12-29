@@ -1,4 +1,4 @@
-# Spuitgasten
+# Hydro Squad
 
 Een mobiel browserspel: vorm een brandweerploeg, kies de beste poorten en blus vijftig levels vol vuurmonsters, met vijf werelden en vijf grote eindbazen. Daarna gaat het eindeloos door.
 

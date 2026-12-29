@@ -1,0 +1,20 @@
+import type { Texts } from './nl';
+export const tr: Texts = {
+  'app.title': 'Hydro Squad', 'app.top': 'HYDRO', 'app.bottom': 'SQUAD',
+  'home.play': 'Oyna', 'home.level': 'Bölüm {n}', 'home.boss': 'Boss', 'home.map': 'Bölümler', 'home.max': 'Maks',
+  'up.crew': 'Ekip', 'up.power': 'Basınç', 'up.rate': 'Pompa', 'up.lvl': 'Sv {n}',
+  'gate.rate': 'POMPA', 'gate.power': 'BASINÇ', 'item.hydrant': 'HİDRANT!', 'item.drone': 'SU DRONU!',
+  'world.1': 'Güneş Şehri', 'world.2': 'Liman', 'world.3': 'Kar Köyü', 'world.4': 'Ateş Ormanı', 'world.5': 'Gece Fabrikası', 'world.endless': 'Sonsuz',
+  'boss.1': 'Kükreyen Bina', 'boss.2': 'Kaptan Alev', 'boss.3': 'Eriyen Adam', 'boss.4': 'Ateş Meşesi', 'boss.5': 'Fırın Baba', 'mini.1': 'Ateş Kralı', 'mini.2': 'Gaz Canavarı', 'mini.3': 'Dumanlı Lastik', 'mini.4': 'Mangal Ustası', 'mini.5': 'Kont Mum', 'mini.6': 'Alev Ejderi',
+  'map.title': 'Bölümler', 'map.locked': 'Önce 50. bölümü bitir',
+  'pause.title': 'Mola', 'pause.resume': 'Devam et', 'pause.restart': 'Yeniden', 'pause.quit': 'Çık',
+  'win.title': 'Yangın söndü!', 'win.boss': 'Boss yenildi!', 'win.crew': 'Kalan ekip', 'win.next': 'Sonraki', 'win.home': 'Ana ekran',
+  'lose.title': 'Az kaldı!', 'lose.text': 'İlerleme: %{n}', 'lose.boss': 'Boss canı: %{n}', 'lose.retry': 'Yeniden', 'lose.home': 'Geliştir',
+  'lose.on': 'Devam et', 'lose.onsub': 'ekibin yarısıyla',
+  'hearts.title': 'Kalpler', 'hearts.full': 'Tüm kalpler dolu!', 'hearts.next': 'Yeni kalp: {t}', 'hearts.about': 'Bölümü geçemezsen bir kalp gider. Yarıda bırakırsan da.', 'hearts.fill': 'Doldur', 'hearts.film': 'Video', 'hearts.ok': 'Tamam',
+  'leave.title': 'Emin misin?', 'leave.text': 'Bir kalp kaybedersin', 'leave.stop': 'Çık', 'leave.again': 'Yeniden', 'leave.on': 'Oyuna devam',
+  'win.double': 'Ödül ×2', 'praise.0': 'Çok iyi!', 'praise.1': 'Muhteşem!', 'praise.2': 'Durdurulamaz!',
+  'tip.2': 'Alev toplarını söndür!', 'tip.3': 'Engelden kaç!', 'tip.4': 'Arabaya dikkat et!', 'tip.boss': 'Boss geliyor!',
+  'a11y.hearts': 'Kalpler: {n}', 'a11y.sound': 'Ses', 'a11y.pause': 'Duraklat', 'a11y.back': 'Geri', 'a11y.close': 'Kapat', 'a11y.stars': '{n} yıldız',
+  'error.webgl': 'Üzgünüz, bu cihaz oyunu çalıştıramıyor (WebGL yok).',
+};

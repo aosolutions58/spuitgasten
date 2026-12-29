@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { bendLabelGLSL } from './materials';
 
-const CHARS = '0123456789+-×%.!KMABCDEFGHIJLNOPQRSTUVWXYZ';
+const CHARS = '0123456789+-×%.!KMABCDEFGHIJLNOPQRSTUVWXYZÇĞİÖŞÜ';
 const CELL = 128, N = 8, INK = 86;
 let atlas: THREE.CanvasTexture | null = null; const adv: Record<string, number> = {}; const cell: Record<string, number> = {};
 function make() {

@@ -10,9 +10,9 @@ Er is nu bewust nog geen Android-build. Dit zijn de stappen als de webversie kla
 npm i @capacitor/core @capacitor/app @capacitor/haptics @capacitor/preferences @capacitor/status-bar @capacitor/splash-screen
 npm i -D @capacitor/cli @capacitor/assets
 npm i @capacitor/android
-npx cap init Spuitgasten nl.jouwnaam.spuitgasten --web-dir dist
+npx cap init "Hydro Squad" nl.jouwnaam.hydrosquad --web-dir dist
 ```
-De app-id (`nl.jouwnaam.spuitgasten`) kun je na publicatie **niet** meer wijzigen.
+De app-id (`nl.jouwnaam.hydrosquad`) kun je na publicatie **niet** meer wijzigen.
 
 ## 2. Bouwen met relatieve paden
 GitHub Pages gebruikt `/spuitgasten/`; in de app moet dat `./` zijn:

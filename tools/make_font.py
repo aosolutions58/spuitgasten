@@ -40,6 +40,11 @@ L = {
 }
 L['é']=L['e']+" M2.6 10 L3.8 11.4"; L['è']=L['e']+" M3.4 10 L2.2 11.4"; L['ë']=L['e']+" M1.4 10.3 L1.4 10.35 M4.4 10.3 L4.4 10.35"
 L['ï']="M1.4 7 L1.4 0 M-.2 10.3 L-.2 10.35 M3 10.3 L3 10.35"; L['ö']=L['o']+" M1.5 10.3 L1.5 10.35 M4.5 10.3 L4.5 10.35"; L['ü']=L['u']+" M1.2 10.3 L1.2 10.35 M4.2 10.3 L4.2 10.35"
+# Turks: hoofdletters met accent, ç ğ ı ş
+P2=lambda a,b,y: f" M{a} {y} L{a} {y+.05} M{b} {y} L{b} {y+.05}"
+CED=lambda x: f" M{x} 0 L{x} -1.3 C{x+1.9} -1.3 {x+1.7} -3.1 {x-.7} -2.7"
+C['Ç']=C['C']+CED(3.6); C['Ş']=C['S']+CED(3); C['İ']=C['I']+" M0 12.6 L0 12.65"; C['Ö']=C['O']+P2(2,5.2,12.7); C['Ü']=C['U']+P2(1.7,4.9,12.4); C['Ğ']=C['G']+" M1.9 13.2 C2.3 11.9 5.1 11.9 5.5 13.2"
+L['ç']=L['c']+CED(2.8); L['ş']=L['s']+CED(2.3); L['ı']="M0 7 L0 0"; L['ğ']=L['g']+" M1 10.6 C1.5 9.1 4.3 9.1 4.8 10.6"
 def strokes(p):
     t=re.findall(r'[MLC]|-?\d*\.?\d+',p); out=[]; i=0; cur=None
     while i<len(t):
@@ -68,6 +73,6 @@ for table,sw in((C,172),(L,142)):
         n='u%04X'%ord(ch); glyphs[n]=pen.glyph(); widths[n]=(round(maxx-minx+2*bear),bear); cmap[ord(ch)]=n
 fb=FontBuilder(1000,isTTF=True); fb.setupGlyphOrder(list(glyphs)); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(widths)
 fb.setupHorizontalHeader(ascent=860,descent=-220); fb.setupNameTable({'familyName':'Spuitgasten Rond','styleName':'Regular'})
-fb.setupOS2(sTypoAscender=860,sTypoDescender=-220,usWinAscent=900,usWinDescent=260,sCapHeight=732); fb.setupPost()
+fb.setupOS2(sTypoAscender=860,sTypoDescender=-220,usWinAscent=1000,usWinDescent=300,sCapHeight=732); fb.setupPost()
 fb.font.flavor='woff2'; fb.save(sys.argv[1] if len(sys.argv)>1 else 'public/fonts/spuitgasten.woff2')
 print(len(glyphs),'glyphs')

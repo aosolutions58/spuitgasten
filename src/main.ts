@@ -1,9 +1,8 @@
 import './ui/style.css';
 import { Game } from './game';
-import { t } from './i18n';
-import { nl } from './i18n/nl';
+import { lang, t } from './i18n';
 
-document.title = nl['app.title'];
+document.title = t('app.title'); document.documentElement.lang = lang;
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 async function boot() {
   try { await Promise.race([document.fonts.load('40px Spuitgasten', '0123456789×+-ABC'), new Promise((r) => setTimeout(r, 3000))]); } catch { /* systeemletter als terugval */ }

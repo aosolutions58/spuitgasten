@@ -1,0 +1,16 @@
+// Loopt in elke taal alle schermen na op ontbrekende letters en tekst die niet past (SIZE=360x640)
+import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; const { chromium } = createRequire(import.meta.url)('playwright');
+const URL_ = process.env.URL ?? 'http://localhost:4173/spuitgasten/', [W, H] = (process.env.SIZE ?? '360x640').split('x').map(Number); mkdirSync('shots', { recursive: true });
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+await Promise.all((process.argv.slice(2).length ? process.argv.slice(2) : ['nl', 'en', 'tr']).map(async (taal) => {
+  const c = await b.newContext({ viewport: { width: W, height: H }, locale: taal, hasTouch: true, isMobile: true }), p = await c.newPage(); await p.addInitScript(() => localStorage.setItem('spuitgasten.v1', JSON.stringify({ coins: 640, level: 9, stars: {}, up: { crew: 2, power: 2, rate: 2 }, muted: true, fails: 0, seen: true, tier: 0, lives: 3, lifeFrom: Date.now() })));
+  await p.goto(URL_ + '?test&q=0'); await p.waitForFunction(() => window.__game); const G = (f) => p.evaluate(f); let fout = 0;
+  const kijk = async (n) => { await p.waitForTimeout(900); await p.screenshot({ path: `shots/taal-${taal}-${n}.png` });
+    const r = await p.evaluate(() => [...document.querySelectorAll('.scr.on .btn,.scr.on .lint,.scr.on .logo b,.scr.on .regel,.scr.on .out,.scr.on small,.scr.on span')].filter((e) => e.offsetParent && e.textContent.trim() && (!e.closest('.welkom') || +getComputedStyle(e.closest('.welkom')).opacity > 0.9)).flatMap((e) => { const q = document.createRange(); q.selectNodeContents(e); const t = q.getBoundingClientRect(), k = (e.closest('.btn') ?? e.closest('.kaart') ?? document.body).getBoundingClientRect(); return t.width && (t.left < Math.max(-1, k.left - 1) || t.right > Math.min(innerWidth + 1, k.right + 1)) && !e.classList.contains('lint') || e.classList.contains('lint') && t.width > innerWidth - 16 ? [e.textContent.trim().slice(0, 30)] : []; }));
+    if (r.length) { fout++; console.log(taal, n, 'past niet:', [...new Set(r)].join(' | ')); } };
+  await kijk('start'); await p.click('[data-a=hearts]', { force: true }); await kijk('hartjes'); await p.click('.on [data-a=dicht]', { force: true });
+  await G(() => window.__game.play(4)); await kijk('welkom'); await G(() => { const g = window.__game; g.sim.z = g.sim.pz = 40; g.pause(); }); await kijk('pauze'); await p.click('.on [data-a=home]', { force: true }); await kijk('weg');
+  await G(() => { const g = window.__game; g.play(5); g.sim.lose(1e6, 0, g.sim.z); }); await p.waitForSelector('.on [data-a=again]'); await kijk('verlies');
+  await G(() => { const g = window.__game; g.play(3); g.sim.count = 400; g.sim.gates = []; g.sim.mobs = []; g.sim.qi = 1e6; g.sim.z = g.sim.pz = g.sim.level.length - 3; }); await p.waitForTimeout(2500); await kijk('baas'); await G(() => { window.__game.sim.boss.hp = 1; }); await p.waitForSelector('.on [data-a=next]', { timeout: 20000 }); await kijk('winst');
+  await G(() => window.__game.goHome()); await p.waitForTimeout(500); await p.click('[data-a=map]', { force: true }); await kijk('kaart'); console.log(taal, fout ? 'FOUT' : 'OK'); await c.close();
+})); await b.close();
