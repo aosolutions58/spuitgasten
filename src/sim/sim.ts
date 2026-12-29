@@ -69,7 +69,7 @@ export class Sim {
     this.x += (tx - this.x) * (1 - Math.exp(-CFG.crew.steer * dt));
     this.vx = (this.x - this.px) / dt;
     if (this.phase === 'won') { if (this.level.end.t === 'wave') this.z += CFG.crew.speed * 0.5 * dt; return; }
-    if (this.phase === 'run') this.z += CFG.crew.speed * dt;
+    if (this.phase === 'run') { const left = this.level.length - this.z; this.z += CFG.crew.speed * (this.level.end.t === 'wave' ? 1 : Math.max(0.2, Math.min(1, left / CFG.crew.brake))) * dt; }
     this.hydrant = Math.max(0, this.hydrant - dt);
     this.drone = Math.max(0, this.drone - dt);
     this.spawn();
@@ -354,6 +354,7 @@ export class Sim {
     const b = this.boss!; const B = CFG.boss;
     const was = b.t; b.t += dt; b.hit = Math.max(0, b.hit - dt * 7);
     if (was < B.enrageAfter && b.t >= B.enrageAfter) this.events.push({ e: 'enrage' });
+    const H = B.heat; if (b.t > H.after && Math.floor(b.t / H.every) !== Math.floor(was / H.every)) { this.lose(Math.max(1, this.count * H.share), this.x, this.z); if (this.count <= 0) return; }
     if (b.t < b.next || !this.level.end.atk.length) return;
     const atk = this.level.end.atk[b.atkI++ % this.level.end.atk.length];
     b.next = b.t + b.interval;

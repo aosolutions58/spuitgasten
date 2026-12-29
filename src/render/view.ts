@@ -194,13 +194,13 @@ export class View {
 
   private drawCrew(sim: Sim, dt: number, x: number, z: number) {
     const n = Math.min(this.maxVis, visible(sim.count)); const moving = (this.mode === 'play' && sim.phase === 'run') || (sim.phase === 'won' && sim.level.end.t === 'wave' && this.cheer < 0.6);
-    const sp = moving ? 1 : Math.min(1, Math.abs(sim.vx) * 0.25); this.run += dt * (6 + 8 * sp); this.lean = lerp(this.lean, THREE.MathUtils.clamp(sim.vx * 0.045, -0.42, 0.42), 1 - Math.exp(-dt * 14));
+    const sp = moving ? 1 : Math.min(1, Math.abs(sim.vx) * 0.25); this.run += dt * (6 + 11 * sp); this.lean = lerp(this.lean, THREE.MathUtils.clamp(sim.vx * 0.045, -0.42, 0.42), 1 - Math.exp(-dt * 14));
     const ch = this.cheer > 0.25; if (this.cheer > 0) this.cheer += dt; this.crewHi.begin(); this.crewLo.begin(); this.crew = n <= 14 ? this.crewHi : this.crewLo; this.crewSh.begin(); const home = this.mode === 'home';
     const turn = ch ? Math.min(1, (this.cheer - 0.25) * 3) * Math.PI : Math.max(0, 1 - this.introT * 2.6) * -2.62;
     for (let i = 0; i < n; i++) {
       const o = this.members[i], sl = slot(i); const back = (1.5 - sl.z) * 0.33; const k = 1 - Math.exp(-dt * Math.max(12, 48 - back * 26)); o.x += (x + sl.x - o.x) * k;
       o.vs += (1 - o.s) * 210 * dt; o.vs *= Math.exp(-dt * 13); o.s += o.vs * dt; const s = Math.max(0.01, o.s);
-      const ph = this.run + o.ph, hop = ch ? Math.abs(Math.sin(this.cheer * 7 + o.ph)) * 0.42 : home ? Math.max(0, Math.sin(this.t * 4.6 + i * 1.3) - 0.35) * 0.13 : Math.abs(Math.sin(ph)) * 0.075 * sp, idle = Math.sin(this.t * 3 + o.ph) * 0.012;
+      const ph = this.run + o.ph, hop = ch ? Math.abs(Math.sin(this.cheer * 7 + o.ph)) * 0.42 : home ? Math.max(0, Math.sin(this.t * 4.6 + i * 1.3) - 0.35) * 0.13 : Math.abs(Math.sin(ph)) * 0.1 * sp, idle = Math.sin(this.t * 3 + o.ph) * 0.012;
       const zz = -(z + sl.z); this.crew.push(mat(o.x, hop, zz, moving ? -0.09 : 0, -this.lean * 0.9 + turn, -this.lean, s, s * (1 + idle), s), ph, 0, ch ? 0.35 : home ? 0.06 : 0.15 + 0.8 * sp);
       this.crewSh.push(m4);
       this.decals.push(0, o.x, zz + 0.05, 0.85 * s, 0.75 * s, 0x15183a, 0, 0.42);

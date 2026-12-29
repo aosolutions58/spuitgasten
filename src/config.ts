@@ -3,25 +3,26 @@ export const CFG = {
   step: 1 / 60,
   road: { half: 3.3 },
   view: 110, // zo ver vooruit staat alles al klaar, ruim achter de horizon
-  pace: { gap: 18, run: 43, wave: 50, minGate: 0.06, maxGate: 0.17 }, // afstand tussen gebeurtenissen (m), looptijd (s), kleine tussenpoorten
+  pace: { gap: 30, run: 43, wave: 50, minGate: 0.06, maxGate: 0.17 }, // afstand tussen gebeurtenissen (m), looptijd (s), kleine tussenpoorten
   crew: {
     maxVisible: 60,
-    speed: 9,
+    speed: 14, // looptempo in meter per seconde
+    brake: 9, // zo ver voor een baas remt de ploeg af (m)
     slot: 0.26, // straalgroei van de formatie
     steer: 38, // hoe strak de ploeg de vinger volgt (1/s)
     maxCount: 99999,
   },
   water: {
     maxStreams: 18,
-    range: 18.5,
+    range: 23,
     rate: 5, // stralen per seconde per persoon
     power: 1, // schade per straal
     aim: 0.22, // kleine mikhulp in breedte
-    gateGain: 0.17, // hoeveel een straal aan een poort toevoegt
+    gateGain: 0.2, // hoeveel een straal aan een poort toevoegt
   },
   gates: { lockPenalty: 0.25, rateBonus: 0.2, powerBonus: 0.25, thickness: 0.3 },
   mobs: {
-    wake: 30, // afstand waarop monsters gaan bewegen
+    wake: 40, // afstand waarop monsters gaan bewegen
     vlam: { r: 0.42, speed: 1.6, chase: 1.1 },
     vonk: { r: 0.32, speed: 5.5, chase: 0.6 },
     groot: { r: 1.0, speed: 0.9, chase: 0.45 },
@@ -45,6 +46,7 @@ export const CFG = {
     laneHit: 0.5,
     halfHit: 0.45,
     enrageAfter: 26, // seconden; daarna neemt de schade toe
+    heat: { after: 34, every: 0.8, share: 0.05 }, // te lang bezig: de hitte neemt steeds wat mannen mee
   },
   upgrades: {
     crew: { base: 30, grow: 1.38, max: 25, per: 1 },
