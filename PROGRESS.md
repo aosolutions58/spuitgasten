@@ -7,7 +7,7 @@
 - [x] Upgrades, levelkaart, sterren, bewaren, pauze, terugknop, PWA en offline
 - [x] Schermafbeeldingen nagekeken op 390x844 en 360x740, plus tablet en liggend
 - [x] Botcampagne: geen level loopt vast of is onmogelijk
-- [ ] GitHub Pages: vereist eenmalig Settings > Pages > Source: GitHub Actions
+- [x] GitHub Pages staat aan (bron: GitHub Actions)
 - [ ] Online versie testen: `URL=https://aosolutions58.github.io/spuitgasten/ npm run smoke`
 
 ## Ideeën
