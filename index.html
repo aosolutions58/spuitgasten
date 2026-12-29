@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Spuitgasten</title>
+<meta name="description" content="Vorm een brandweerploeg, kies de beste poorten en blus vijftig levels vol vuurmonsters.">
+<meta name="theme-color" content="#2a2f7a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spuitgasten">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="%BASE_URL%icons/icon-192.png">
+<link rel="apple-touch-icon" href="%BASE_URL%icons/icon-180.png">
+<link rel="manifest" href="%BASE_URL%manifest.webmanifest">
+<link rel="preload" href="%BASE_URL%fonts/spuitgasten.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Spuitgasten;src:url(%BASE_URL%fonts/spuitgasten.woff2) format('woff2');font-display:block}html,body{margin:0;height:100%;background:#4a3aa8;overflow:hidden}#boot{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#ff8f6b,#5b3fa8 70%);color:#fff;font:44px Spuitgasten,sans-serif;transition:opacity .4s}#boot.weg{opacity:0;pointer-events:none}</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui"></div>
+<div id="boot">Spuitgasten</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

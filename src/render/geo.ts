@@ -1,0 +1,57 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+type V3 = [number, number, number];
+export interface Opt { p?: V3; r?: V3; s?: number | V3; c: number; c2?: number; glow?: number; part?: number; pivot?: number }
+/** Onderdelen die de shader laat bewegen */
+export const PART = { none: 0, legL: 1, legR: 2, arm: 3, eye: 4, flame: 5, mouth: 6, wing: 7, spin: 8 };
+
+const col = new THREE.Color(), colB = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), e = new THREE.Euler(), q = new THREE.Quaternion();
+
+/** Voegt gekleurde basisvormen samen tot één geometrie. */
+export class Geo {
+  private pos: number[] = []; private nor: number[] = []; private col: number[] = []; private g: number[] = []; private idx: number[] = [];
+  private org = new THREE.Matrix4(); private hasOrg = false;
+  /** Zet de oorsprong voor alles wat hierna komt (voor het neerzetten van decor). */
+  at(x: number, y: number, z: number, ry = 0, s = 1) { this.org.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s)); this.hasOrg = true; return this; }
+  add(geo: THREE.BufferGeometry, o: Opt) {
+    const s = o.s ?? 1, sc: V3 = typeof s === 'number' ? [s, s, s] : s;
+    m.compose(v.set(...(o.p ?? [0, 0, 0])).clone(), q.setFromEuler(e.set(...(o.r ?? [0, 0, 0]))), new THREE.Vector3(...sc));
+    if (this.hasOrg) m.premultiply(this.org);
+    nm.getNormalMatrix(m);
+    const P = geo.attributes.position, N = geo.attributes.normal, base = this.pos.length / 3;
+    geo.computeBoundingBox(); const y0 = geo.boundingBox!.min.y, h = geo.boundingBox!.max.y - y0 || 1;
+    for (let i = 0; i < P.count; i++) {
+      col.set(o.c); if (o.c2 !== undefined) col.lerp(colB.set(o.c2), Math.min(1, Math.max(0, (P.getY(i) - y0) / h)));
+      v.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+      this.pos.push(v.x, v.y, v.z); this.nor.push(n.x, n.y, n.z); this.col.push(col.r, col.g, col.b);
+      this.g.push(o.glow ?? 0, o.part ?? 0, o.pivot ?? 0);
+    }
+    if (geo.index) for (let i = 0; i < geo.index.count; i++) this.idx.push(base + geo.index.getX(i)); else for (let i = 0; i < P.count; i++) this.idx.push(base + i);
+    return this;
+  }
+  box(w: number, h: number, d: number, o: Opt, r = 0.06, seg = 2) { return this.add(new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), o); }
+  cube(w: number, h: number, d: number, o: Opt) { return this.add(new THREE.BoxGeometry(w, h, d), o); }
+  ball(r: number, o: Opt, a = 12, b = 9) { return this.add(new THREE.SphereGeometry(r, a, b), o); }
+  dome(r: number, o: Opt, f = 0.5, a = 14, b = 6) { return this.add(new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, Math.PI * f), o); }
+  cyl(r1: number, r2: number, h: number, o: Opt, a = 12) { return this.add(new THREE.CylinderGeometry(r1, r2, h, a), o); }
+  cone(r: number, h: number, o: Opt, a = 10) { return this.add(new THREE.ConeGeometry(r, h, a), o); }
+  caps(r: number, h: number, o: Opt, a = 8) { return this.add(new THREE.CapsuleGeometry(r, h, 3, a), o); }
+  torus(r: number, t: number, o: Opt, a = 14, b = 6, arc = Math.PI * 2) { return this.add(new THREE.TorusGeometry(r, t, b, a, arc), o); }
+  tube(pts: V3[], r: number, o: Opt, seg = 14, a = 6) { return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), seg, r, a), o); }
+  /** Druppelvormige vlam; de punt wiebelt in de shader. */
+  flame(r: number, h: number, o: Opt, a = 10) {
+    const pts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 9; i++) { const t = i / 9; const w = t < 0.3 ? Math.sin(((t / 0.3) * 0.62 + 0.38) * Math.PI * 0.5) : Math.pow(1 - (t - 0.3) / 0.7, 0.85) * (1 + 0.18 * Math.sin(((t - 0.3) / 0.7) * Math.PI)); pts.push(new THREE.Vector2(Math.max(0.001, r * w), t * h)); }
+    return this.add(new THREE.LatheGeometry(pts, a), { glow: 0.8, part: PART.flame, pivot: o.p?.[1] ?? 0, ...o });
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('aG', new THREE.Float32BufferAttribute(this.g, 3));
+    g.setIndex(this.idx); g.computeBoundingSphere();
+    return g;
+  }
+}

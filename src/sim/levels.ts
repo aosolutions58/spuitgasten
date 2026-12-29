@@ -1,0 +1,149 @@
+/** Zet een bouwtekening om in een leveldefinitie (pure data). Dezelfde code maakt de eindeloze levels. */
+import { CFG } from '../config';
+import { BLUEPRINTS } from '../data/blueprints';
+import { expectedUpgrades, statsFor } from './economy';
+import { Rng } from './rng';
+import type { AttackKind, GateDef, LevelDef, LevelEvent, MobKind } from './types';
+
+const MOB: Record<string, MobKind> = { v: 'vlam', s: 'vonk', g: 'groot', o: 'olie', f: 'vogel', h: 'lasser', b: 'sneeuwbal', x: 'vat' };
+/** hp en schade per monster, als deel van de verwachte slagkracht (per seconde) en ploeg op dat punt */
+const HP: Record<MobKind, number> = { vlam: 0.12, vonk: 0.06, groot: 0.85, olie: 0.26, vogel: 0.24, lasser: 0.6, sneeuwbal: 0, vat: 0.14 };
+const DMG: Record<MobKind, number> = { vlam: 0.07, vonk: 0.06, groot: 0.34, olie: 0.15, vogel: 0.12, lasser: 0.22, sneeuwbal: 0, vat: 0 };
+const ATK: Record<string, AttackKind> = { B: 'ball', V: 'volley', L: 'lane', H: 'half', M: 'minions' };
+
+/** Golvende moeilijkheid: na een zwaar level volgt een makkelijker level. */
+export function difficulty(n: number) {
+  const m = Math.min(n, 50), pos = (n - 1) % 10;
+  const wave = [-0.16, -0.05, 0.04, -0.08, 0.08, -0.1, 0.08, -0.04, 0.12, 0.2][pos];
+  return 0.66 + 0.5 * Math.pow(m / 50, 0.7) + wave * Math.min(1, 0.5 + n / 30) + Math.min(0.25, Math.max(0, n - 50) * 0.004);
+}
+
+function round(v: number) { const a = Math.abs(v); const s = a >= 200 ? 10 : a >= 40 ? 5 : 1; return Math.round(v / s) * s; }
+
+function formation(f: string, n: number, r: Rng): [number, number][] {
+  const o: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const c = i - (n - 1) / 2;
+    if (f === 'i') o.push([c * Math.min(1.25, 5.4 / Math.max(1, n - 1)), 0]);
+    else if (f === 'v') o.push([c * Math.min(0.95, 5.4 / Math.max(1, n - 1)), Math.abs(c) * 0.9]);
+    else if (f === 'l') o.push([-2.3 + (i % 2) * 1.0, Math.floor(i / 2) * 1.3]);
+    else if (f === 'r') o.push([2.3 - (i % 2) * 1.0, Math.floor(i / 2) * 1.3]);
+    else if (f === 'b') { const w = n > 9 ? 4 : 3; o.push([((i % w) - (w - 1) / 2) * (w === 4 ? 1.35 : 1.6), Math.floor(i / w) * 1.7]); }
+    else if (f === 'z') o.push([(i % 2 ? 1 : -1) * r.range(0.9, 2.3), i * (n > 4 ? 1.3 : 4)]);
+    else if (f === 'c') { const a = (i / n) * Math.PI * 2; o.push([Math.cos(a) * 1.8, 1.8 + Math.sin(a) * 1.8]); }
+    else if (f === 'm') o.push([0, i * 3]);
+    else o.push([n === 1 ? r.pick([-0.9, 0, 0.9]) : c * (3.6 / n) + r.range(-0.2, 0.2), i * 2.6]);
+  }
+  return o;
+}
+
+export interface Tuning { end: number; mob: number; stars: [number, number] }
+
+export function buildLevel(id: number, blueprint: string, world: number, tune: Tuning): LevelDef {
+  const rng = new Rng(id * 131 + 7);
+  const [body, tail] = blueprint.split('|').map((s) => s.trim());
+  const tokens = body.split(/\s+/);
+  const ref = statsFor(expectedUpgrades(id));
+  let c = ref.crew, pw = ref.power, rt = ref.rate * CFG.water.rate;
+  const diff = difficulty(id) * tune.mob;
+  const [endT, ...atkS] = tail.split(/\s+/);
+  const weights = tokens.map((t) => (/^[HD]\//.test(t) ? 0.42 : /^[a-zA-Z][~!]?$/.test(t) ? 1.05 : /^b/.test(t) ? 0.85 : 1));
+  const total = weights.reduce((a, b) => a + b, 0);
+  const runTime = (endT === 'golf' ? 53 : 44) + Math.min(5, id * 0.1) + (endT === 'baas' ? 2 : 0);
+  const length = Math.round(runTime * CFG.crew.speed);
+  const unit = (length - 34) / total;
+  const events: LevelEvent[] = [];
+  let z = 24;
+  tokens.forEach((tok, i) => {
+    const at = Math.round(z * 10) / 10;
+    if (/^[HD]\//.test(tok)) {
+      events.push({ t: 'item', z: at, x: tok[2] === 'l' ? -1.9 : tok[2] === 'r' ? 1.9 : rng.pick([-0.8, 0.8]), k: tok[0] === 'H' ? 'kraan' : 'drone' });
+    } else if (/^[a-zA-Z][~!]?$/.test(tok)) {
+      const G = CFG.water.gateGain * Math.sqrt(c) * Math.sqrt(pw) * rt * 2.1; // wat je er ongeveer bij kunt spuiten
+      const plus = (f: number): GateDef => ({ k: 'add', v: Math.max(1, round(c * f * rng.range(0.85, 1.15) + 1)) });
+      const min = (f: number): GateDef => ({ k: 'add', v: -Math.max(2, round(G * f * rng.range(0.85, 1.15) + c * 0.1)) });
+      const lock = (r: GateDef, s: number): GateDef => ({ k: 'lock', v: Math.max(3, round(c * pw * rt * s * Math.min(1.15, diff + 0.1))), r });
+      const P: GateDef = { k: 'power', v: CFG.gates.powerBonus }, R: GateDef = { k: 'rate', v: CFG.gates.rateBonus };
+      const x = (v: number): GateDef => ({ k: 'mul', v });
+      let l: GateDef, r: GateDef;
+      switch (tok[0]) {
+        case 'a': l = plus(0.35); r = plus(0.7); break;
+        case 'n': l = min(0.8); r = plus(0.3); break;
+        case 'N': l = min(0.4); r = min(1.1); break;
+        case 'm': l = x(2); r = plus(0.55); break;
+        case 't': l = x(3); r = min(0.8); break;
+        case 'd': l = x(2); r = lock(x(3), 0.9); break;
+        case 'p': l = P; r = plus(0.3); break;
+        case 'r': l = R; r = plus(0.28); break;
+        case 'q': l = P; r = R; break;
+        case 'k': l = lock(x(2), 0.75); r = plus(0.25); break;
+        case 'K': l = lock(x(3), 1.0); r = min(0.5); break;
+        case 'L': l = lock(plus(1.4), 0.8); r = plus(0.3); break;
+        default: throw new Error(`Onbekende poort ${tok} in level ${id}`);
+      }
+      if (rng.chance(0.5)) [l, r] = [r, l];
+      const ev: LevelEvent = { t: 'gates', z: at, l, r };
+      if (tok[1] === '~') ev.move = 0.85;
+      if (tok[1] === '!') ev.swap = 1.6;
+      events.push(ev);
+      // verwacht pad: de beste kant, met een redelijke hoeveelheid water erop
+      const val = (g: GateDef): number => g.k === 'add' ? Math.max(1, c + g.v + G * 0.65) : g.k === 'mul' ? c * g.v : g.k === 'lock' ? val(g.r) * 0.92 : c * 1.22;
+      const best = val(l) >= val(r) ? l : r;
+      const won = best.k === 'lock' ? best.r : best;
+      if (won.k === 'power') pw *= 1 + won.v; else if (won.k === 'rate') rt *= 1 + won.v; else c = Math.max(1, val(best));
+      c = Math.max(1, c * 0.97);
+    } else {
+      let off = 0;
+      for (const part of tok.split('+')) {
+        const m = /^([vsgofhbx])(\d+)(?:\/([a-z]))?$/.exec(part);
+        if (!m) throw new Error(`Onbekend monster ${part} in level ${id}`);
+        const k = MOB[m[1]], n = +m[2];
+        const dps = c * pw * rt;
+        const crowd = 1 / Math.pow(Math.max(1, n / (k === 'vlam' || k === 'vonk' ? 5 : 1)), 0.45);
+        for (const [fx, fz] of formation(m[3] ?? '', n, rng)) {
+          const hp = Math.max(1, Math.round(dps * HP[k] * diff * crowd));
+          events.push({ t: 'mob', z: Math.round((at + fz + (k === 'vat' ? 1.6 : off)) * 10) / 10, x: Math.round(Math.max(-2.7, Math.min(2.7, k === 'vat' && n === 1 ? 0 : fx)) * 100) / 100, k, hp: k === 'vat' ? Math.max(1, Math.round(dps * HP.vat)) : hp, dmg: k === 'vat' ? Math.max(3, Math.round(dps * 0.55)) : Math.max(1, Math.round(c * DMG[k] * (0.75 + diff * 0.3) * crowd)) });
+        }
+        if (k !== 'vat') off += k === 'groot' ? 2.6 : 1.2;
+      }
+    }
+    z += weights[i] * unit;
+  });
+  if (endT === 'golf') {
+    const n = 8 + Math.floor(id / 8), dps = c * pw * rt * tune.end;
+    formation('b', n, rng).forEach(([x, fz]) => events.push({ t: 'mob', z: length - 16 + fz, x: x + rng.range(-0.2, 0.2), k: 'vlam', hp: Math.max(1, Math.round(dps * 0.11 * difficulty(id))), dmg: Math.max(1, Math.round(c * 0.07)) }));
+    events.push({ t: 'mob', z: length - 9, x: 0, k: 'groot', hp: Math.max(5, Math.round(dps * 0.8 * difficulty(id))), dmg: Math.max(1, Math.round(c * 0.4)) });
+  }
+  const secs = endT === 'baas' ? 11 : 7;
+  const atk = atkS.join('').split('').map((a) => ATK[a]);
+  const interval = Math.max(1.45, CFG.boss.interval - id * 0.016 + (endT === 'mini' ? 0.25 : 0));
+  return {
+    id, world, length, events: events.sort((a, b) => a.z - b.z),
+    end: { t: endT === 'golf' ? 'wave' : endT === 'baas' ? 'boss' : 'mini', hp: endT === 'golf' ? 0 : Math.max(20, round(c * pw * rt * secs * tune.end)), atk, interval: Math.round(interval * 100) / 100, mhp: Math.max(1, Math.round(c * pw * rt * 0.12)) },
+    stars: id > 50 ? [Math.round(c * 0.5), Math.round(c * 1.0)] : tune.stars,
+  };
+}
+
+const ENDLESS_G = ['a', 'n', 'N', 'm', 'p', 'r', 'q', 'k', 'L', 'a~', 'n~', 'm~', 'a!', 'm!', 'k!'];
+const ENDLESS_M = ['v10/b', 'v8/v', 's10/z', 'g2+v4/i', 'g3/i', 'o4/v', 'x2+v9/c', 'f5', 'h2', 'h1+g1', 'b2/z', 'v6/l+v6/r', 'g2+f2', 'o3/i+f2', 'x1+g2'];
+/** Eindeloze levels na level 50, altijd hetzelfde per nummer. */
+export function endlessLevel(id: number): LevelDef {
+  const r = new Rng(id * 7919);
+  const parts: string[] = []; let last = '';
+  let mult = 0;
+  for (let i = 0; i < 6; i++) {
+    let g = r.pick(ENDLESS_G);
+    if (i === 1 || i === 4) g = r.pick(['m', 'k', 't', 'K', 'm~']);
+    if (/^[mtkK]/.test(g)) mult++;
+    if (mult > 4) g = 'a';
+    let m = r.pick(ENDLESS_M); while (m === last) m = r.pick(ENDLESS_M); last = m;
+    parts.push(g);
+    if (i === 2 && r.chance(0.6)) parts.push(r.pick(['H/l', 'H/r', 'D/m', 'H/m']));
+    parts.push(m);
+  }
+  const end = id % 10 === 0 ? 'baas ' + r.pick(['V L H B M', 'H B L V M', 'L V B H M']) : r.chance(0.6) ? 'mini ' + r.pick(['VB', 'LB', 'HV', 'VLH']) : 'golf';
+  return buildLevel(id, parts.join(' ') + ' | ' + end, 1 + (Math.floor((id - 1) / 10) % 5), endlessTune(end));
+}
+function endlessTune(end: string): Tuning { return end[0] === 'b' ? { end: 0.8, mob: 0.8, stars: [60, 160] } : end[0] === 'm' ? { end: 0.85, mob: 0.8, stars: [60, 160] } : { end: 0.8, mob: 0.8, stars: [60, 160] }; }
+export const worldOf = (id: number) => 1 + (Math.floor((id - 1) / 10) % 5);
+export const blueprint = (id: number) => BLUEPRINTS[id - 1];
